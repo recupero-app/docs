@@ -1,0 +1,48 @@
+/*
+ * Recupero colours for the markdown-pages.js documentation theme.
+ * Palette: Recover-Teal and Ink. No web fonts: the system fonts are used,
+ * so the site loads nothing from other hosts.
+ */
+
+:root {
+    --docs-primary: #096a54;        /* teal 700 */
+    --docs-primary-contrast: #ffffff;
+    --pico-primary: #0b8267 !important;  /* teal 600 */
+}
+
+[data-theme="dark"] {
+    --docs-primary: #075443;        /* teal 800 */
+    --pico-primary: #56c79e !important;  /* teal 300 */
+}
+
+/* Links in the content and footer; the top bar keeps its own colours. */
+[data-theme="light"] main a,
+[data-theme="light"] footer a {
+    color: #096a54;
+}
+
+[data-theme="dark"] main a,
+[data-theme="dark"] footer a {
+    color: #56c79e;
+}
+
+/* The theme turns the logo white; the Recupero icon keeps its colours on a
+   light disc, as its hands are teal like the bar. */
+.docs-brand img {
+    filter: none;
+    background: #ffffff;
+    border-radius: 50%;
+    padding: 2px;
+}
+
+/* "Planned" marker for features that do not exist yet */
+.planned {
+    display: inline-block;
+    padding: 0 0.4em;
+    border-radius: 0.3em;
+    font-size: 0.8em;
+    font-weight: 500;
+    vertical-align: middle;
+    color: #12181f;
+    background: #e8a33d;  /* warning amber */
+}
