@@ -1,0 +1,43 @@
+name: Lint
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Lint Markdown
+        run: npx --yes markdownlint-cli2@0.24.2 "**/*.md"
+
+      - name: Lint YAML
+        run: pipx run yamllint==1.38.0 --strict .
+
+      - name: Check menu.json
+        # Every page in the menu must exist; menu.json must be valid JSON.
+        run: |
+          missing=0
+          for page in $(jq -r '.. | objects | select(has("page")) | .page' menu.json); do
+            if [ ! -f "pages/$page.md" ]; then
+              echo "::error file=menu.json::pages/$page.md does not exist"
+              missing=1
+            fi
+          done
+          exit "$missing"

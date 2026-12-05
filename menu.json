@@ -1,0 +1,28 @@
+{
+	"main": [
+		{ "title": "Overview", "href": "." },
+		{
+			"title": "Getting started",
+			"children": [
+				{ "title": "Installation", "page": "installation" },
+				{ "title": "Configuration", "page": "configuration" }
+			]
+		},
+		{
+			"title": "Running Recupero",
+			"children": [
+				{ "title": "Operation", "page": "operation" },
+				{ "title": "Releases and verification", "page": "releases" },
+				{ "title": "Security", "page": "security" }
+			]
+		},
+		{
+			"title": "Project",
+			"children": [
+				{ "title": "Source code", "href": "https://github.com/recupero-app/recupero" },
+				{ "title": "Releases", "href": "https://github.com/recupero-app/recupero/releases" },
+				{ "title": "Discussions", "href": "https://github.com/recupero-app/recupero/discussions" }
+			]
+		}
+	]
+}
