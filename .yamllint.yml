@@ -1,0 +1,11 @@
+extends: default
+
+# markdown-pages.js is a git submodule with its own rules.
+ignore: |
+  lib/
+
+rules:
+  document-start: disable
+  line-length: disable
+  truthy:
+    check-keys: false

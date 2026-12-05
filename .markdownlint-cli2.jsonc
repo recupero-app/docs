@@ -1,0 +1,16 @@
+{
+  "config": {
+    // Long lines are fine in prose and tables.
+    "MD013": false,
+    // header.md and footer.md use HTML for the top bar of the site.
+    "MD033": {
+      "allowed_elements": ["div", "a", "button", "svg", "path", "img", "span", "form", "input"]
+    },
+    // header.md and footer.md do not start with a top-level heading.
+    "MD041": false,
+    // Table column alignment is not enforced.
+    "MD060": false
+  },
+  // markdown-pages.js is a git submodule with its own rules.
+  "ignores": ["lib/**"]
+}
