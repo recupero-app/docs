@@ -1,8 +1,8 @@
 # Configuration
 
-Recupero is configured with a single JSON file, `instance.json`, in the configuration directory (`/config` in the container). You write it by hand or, later, with the <span class="planned">planned</span> configuration UI. The worker only reads it.
+Recupero is configured with a single JSON file, `instance.json`, in the configuration directory (`/config` in the container). You write it by hand or with the [configuration UI](?page=ui). The worker only reads it.
 
-> **Note:** The worker reads your tasks, plans them into free time and writes the plan to your calendar. The format may still change before the first stable release.
+> **Note:** This page describes `schema_version` 3, the format of release 0.1.0. Before 1.0, a minor release may bring a new version of the format; the release notes say so. See [Versions](#versions).
 
 ## Example
 
@@ -147,7 +147,7 @@ Every configured calendar is read for busy time. `busy` decides which of its eve
 - `always`: every event blocks time, for example in a holiday calendar.
 - `never`: no event blocks time, for example in a birthday calendar.
 
-Cancelled events never block time. Recurring events are expanded by the server.
+Cancelled events never block time. Recurring events are expanded by the server; where it cannot, Recupero expands them itself, in the event's own time zone, with `EXDATE`s and moved occurrences. Baïkal, for one, cannot expand the events of calendars created on its administration page (their time zone is a bare name); Recupero then stops asking it for a day and says so once in the log and in `status.json`. Setting a full `calendar-timezone` on such a calendar fixes it on the server.
 
 ### Sync
 
@@ -322,9 +322,9 @@ The configuration never contains passwords. It names a file in the secrets direc
 "password": { "secret_file": "caldav_home_password" }
 ```
 
-The name must be a plain file name: letters, digits, `.`, `_` and `-`, not starting with a dot, no paths. The file holds the secret; one trailing line break is ignored. With Docker Compose, list the file under `secrets`, see [Installation](?page=installation#docker-compose).
+The name must be a plain file name: letters, digits, `.`, `_` and `-`, not starting with a dot, no paths. The file holds the secret; one trailing line break is ignored. With Docker Compose, put the file into the `./secrets` directory, which is mounted as a whole, see [Installation](?page=installation#directories-and-secrets).
 
-When the worker loads a configuration, it warns in its log about every secret file it cannot find. The configuration is loaded anyway.
+When the worker loads a configuration, it reports every secret file it cannot find in [`status.json`](?page=operation#statusjson) (`config.missing_secrets`, by name) and logs how many are missing. The configuration is loaded anyway.
 
 ## Changing the configuration
 
@@ -344,7 +344,9 @@ The result is visible in the log and in [`status.json`](?page=operation#statusjs
 | :--- | :--- |
 | `1` | The first version |
 | `2` | Rhythms (`planning.rhythms`, `rhythm` in contexts and category rules) and `writing.delete_past_blocks` |
-| `3` | Travel time (`planning.travel`) |
+| `3` | Travel time (`planning.travel`); the version of release 0.1.0 |
+
+Released versions are frozen: once a version is part of a release, its format does not change. Both schemas reject unknown keys, so any change, even a new optional setting, comes with the next version. The code repository keeps a copy of the schema of every released version in [`schema/released/`](https://github.com/recupero-app/recupero/tree/main/schema/released) (`instance-v3.schema.json` for 0.1.0).
 
 ## JSON Schema
 
@@ -353,7 +355,7 @@ The format is described by a JSON Schema (draft 2020-12). You can get it from th
 ```sh
 recupero schema instance > instance.schema.json
 # with the container image
-docker run --rm ghcr.io/recupero-app/recupero:0.1.0-rc.1 schema instance > instance.schema.json
+docker run --rm ghcr.io/recupero-app/recupero:0.1.0 schema instance > instance.schema.json
 ```
 
 Use it to validate the file or to get completion in your editor. As `$schema` is not allowed inside `instance.json`, associate the schema with the file in your editor's settings instead. Some rules go beyond the schema and are only checked by the worker: the time zone must exist, ids must be unique, references to accounts, calendars, task sources and rhythms must resolve, and at most one calendar and one context can be the target and the default.

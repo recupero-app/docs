@@ -1,0 +1,109 @@
+# Configuration UI
+
+`recupero-ui` edits `instance.json` in the browser and shows what the worker is doing. It runs next to the worker in a container of its own, image `ghcr.io/recupero-app/recupero-ui`. It is optional: the worker runs just as well with a hand-written `instance.json`. See [Installation](?page=installation#docker-compose) for setting it up.
+
+The UI writes the configuration; the worker reads it. The UI never reads the secret files and never talks to a CalDAV server itself: for status, plan, connection test and preview it asks the worker over the worker's [internal API](?page=operation#internal-api).
+
+## Pages
+
+| Page | What it does |
+| :--- | :--- |
+| Status | The worker's state: the active configuration, missing secret files, the last read of the task lists and calendars, and the current plan with its conflicts |
+| Accounts | CalDAV accounts, with a [connection test](#connection-test) |
+| Task lists & calendars | Task sources and calendars with their roles. The path of each is picked from the calendars the account's connection test found (**Find the calendars of account …**); typing it still works, and a pasted URL on the account's server is turned into its path |
+| Contexts & working hours | Contexts, their hours per weekday and budgets |
+| Planning | Planning settings and rhythms |
+| Travel time | Travel time and places |
+| Category rules | Rules per category of to-do |
+| Sync & writing | How often the worker checks for changes, and how it writes to the calendar |
+| Preview | The plan with the edited configuration, see [Preview](#preview) |
+| JSON | The whole file as JSON |
+| History | Backups of earlier versions, see [Saving and backups](#saving-and-backups) |
+| Login | Log in and out |
+
+The fields follow [Configuration](?page=configuration). Changes on several pages are kept as a draft in the browser until you save them. A form's **Apply** button changes the draft only; `instance.json` changes, and the worker sees the change, only with **Save to instance.json** in the bar at the top, which stays visible while there are unsaved changes.
+
+## Saving and backups
+
+The browser checks input as you type. Before it writes, the UI checks the whole file with the worker's own rules and refuses a file the worker would reject. It writes the file atomically, and the worker picks it up by itself.
+
+If `instance.json` was changed since the UI loaded it, for example by hand, the UI does not save. It shows the difference, and saves only when you choose **Overwrite anyway**.
+
+Before every save, the UI keeps the file as it was as `instance.json.<UTC time>.backup` next to it, for example `instance.json.20261210T101500Z.backup`. The **History** page lists the backups, compares them with the current file, restores one (which is saved like any other change, with a backup of the current file) and deletes them. There is no limit to their number; delete the ones you no longer need.
+
+## Secrets
+
+The UI only names secret files, as `instance.json` does; it never shows or stores a password. Put the files into the secrets directory yourself, see [Installation](?page=installation#directories-and-secrets). The worker reports files that are missing (`config.missing_secrets` in [`status.json`](?page=operation#statusjson)), and the status page shows them.
+
+## Connection test
+
+Only the worker reads the secrets, so it runs the connection test for the UI. So that a session in the UI cannot send a secret to a server of its choosing:
+
+- **A saved account** is tested by its id. The worker uses its secret file only with the URL and user name saved with it in `instance.json`.
+- **A new or changed account** is tested with a password you type once. It goes with that one request and is never stored, logged or sent back; the password field is write-only. A request cannot pair a URL with a secret file.
+- **Redirects** are followed only to the same scheme, host and port, at most five times, and the credentials are sent only there. Writes (`PUT`, `DELETE`, `MKCALENDAR`) follow no redirect at all.
+- **TLS** is always verified, against the Mozilla root certificates built into the image. There is no switch to turn that off. A server in your LAN with a certificate of its own needs a certificate from a public CA, a reverse proxy that has one, or plain `http://` inside a trusted network.
+- **The answer is a summary**: whether the server answered, whether it accepted the credentials, the calendars found with their paths, names and kinds, and an error category (for example `unreachable`, `tls`, `auth_failed`, `redirect_refused`, `not_caldav`). Nothing else from the server reaches the UI.
+- **Rate limit**: at most five connection tests a minute; more are refused with `429`.
+
+## Preview
+
+The preview plans with the edited configuration, saved or not, and writes nothing to your calendar. Its accounts must be the saved ones, unchanged; save new or changed accounts first. The UI draws the result as a calendar with the blocks' titles, the busy times and what became of each task. One preview runs at a time; another one gets `409`.
+
+Optionally (off by default), the worker also writes the planned blocks into a temporary calendar on the target calendar's server (`MKCALENDAR`), so that you can look at them in your calendar app. It is deleted when you discard the preview, or after 30 minutes at the latest. A server that cannot create calendars is reported as such.
+
+Task titles reach the UI only from the worker's memory; neither writes them to disk or to the log.
+
+What this does not cover: whoever can save the configuration can point an account to another URL, and the worker then uses its secret there. Saving is limited to logged-in users and leaves a backup of every earlier version.
+
+## Login
+
+The UI asks for a token and a TOTP code from an authenticator app (RFC 6238: SHA-1, 30 seconds, six digits). Then it sets a session cookie (`HttpOnly`, `SameSite=Strict`, and `Secure` with `RECUPERO_UI_SECURE_COOKIE`) that is valid for 12 hours.
+
+- **Generated:** without files, the UI makes a token and a TOTP secret at its first start, prints them once to its log (`docker compose logs ui`) and keeps them in its state directory as `/state/login.json`, the token only as a hash. To start over, delete that file (or the `ui-state` volume) and restart the UI.
+- **As files:** `RECUPERO_UI_TOKEN_FILE` holds the token, `RECUPERO_UI_TOTP_FILE` the TOTP secret in base32. Either one that is not given is generated.
+- **Each code works once**, also across restarts: the last one used is kept in `/state/totp-step`. If it cannot be saved there, the login is refused.
+- **Failed logins** count per client (an IPv4 address or an IPv6 /64 network), replayed codes too. After five, that client waits a minute, twice as long after each further failure, up to an hour. A successful login resets the count. All clients together may fail 100 times, then once per 36 seconds. So one client guessing cannot lock you out. Behind a reverse proxy, set [`RECUPERO_UI_TRUSTED_PROXIES`](?page=installation#behind-a-reverse-proxy), or all clients share one count.
+
+`RECUPERO_UI_AUTH=none` turns the login off. Use it only behind something that already checks who may enter, such as a reverse proxy with its own login. The allowed hosts still apply and are then the only thing that stops a foreign web page from driving the UI.
+
+## Allowed hosts
+
+The UI answers only requests whose `Host` header is on its list of allowed hosts; any other host gets `421 Misdirected Request`. Only `GET /healthz` answers to every host. This guards against DNS rebinding: a foreign web page whose name resolves to the UI's address must not drive the UI, for example to point an account at its own server.
+
+- **Default:** `localhost`, `127.0.0.1` and `[::1]`, each with the port of `--addr` (`8082`). Open the UI as `http://localhost:8082`.
+- **Your own list:** `RECUPERO_UI_ALLOWED_HOSTS` (`--allowed-hosts`), comma-separated, replaces the default. An entry is a name or IP address, with or without a port: `ui.example.org` allows it on any port, `192.168.1.20:8082` only on that port. List the names you type in the browser's address bar; when the port is mapped to another one (`9000:8082`), list the port the browser uses (`localhost:9000`).
+
+See [Behind a reverse proxy](?page=installation#behind-a-reverse-proxy) for the proxy's name and `Host` header.
+
+## Security headers
+
+- **Content Security Policy:** everything from the UI itself, nothing inline, no frames (`frame-ancestors 'none'`, `X-Frame-Options: DENY`). The UI loads no external assets; its front end, [markdown-pages.js](https://github.com/schreibtischhelden/markdown-pages.js) and its libraries, is part of the image.
+- **Changes:** every request that changes something must come from the UI's own origin (`Origin` an allowed host) and carry the session's CSRF token; others get `403`.
+- Further headers: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy: same-origin`, a restrictive `Permissions-Policy`, and no caching of API answers.
+
+## Command line
+
+```text
+recupero-ui serve         Serve the configuration UI (the default command of the image)
+recupero-ui healthcheck   Ask a running UI whether it is healthy
+recupero-ui --version
+```
+
+Options of `recupero-ui serve`; each can also be set with an environment variable:
+
+| Option | Environment variable | Default | Purpose |
+| :--- | :--- | :--- | :--- |
+| `--addr` | `RECUPERO_UI_ADDR` | `127.0.0.1:8082` (image: `0.0.0.0:8082`) | Address to serve the UI on |
+| `--config-dir` | `RECUPERO_CONFIG_DIR` | `/config` | Directory with `instance.json` and its backups; must be writable |
+| `--state-dir` | `RECUPERO_UI_STATE_DIR` | `/state` | The UI's own state, such as the generated login |
+| `--site-dir` | `RECUPERO_UI_SITE_DIR` | `/site` | The pages, scripts and styles; part of the image |
+| `--worker-url` | `RECUPERO_WORKER_URL` | `http://127.0.0.1:8081` | The worker's internal API |
+| `--auth` | `RECUPERO_UI_AUTH` | `totp` | `totp` (token and TOTP code) or `none` |
+| `--token-file` | `RECUPERO_UI_TOKEN_FILE` | none (generated) | File with the login token |
+| `--totp-file` | `RECUPERO_UI_TOTP_FILE` | none (generated) | File with the TOTP secret in base32 |
+| `--secure-cookie` | `RECUPERO_UI_SECURE_COOKIE` | off | Mark the session cookie `Secure`; set it when served over HTTPS |
+| `--allowed-hosts` | `RECUPERO_UI_ALLOWED_HOSTS` | `localhost`, `127.0.0.1`, `[::1]` with the port of `--addr` | Hosts to answer to, comma-separated |
+| `--trusted-proxy` | `RECUPERO_UI_TRUSTED_PROXIES` | none | Reverse proxies (addresses or networks, comma-separated) whose `X-Forwarded-For` names the client |
+
+`recupero-ui healthcheck` accepts `--addr` as well. The image runs it every 30 seconds.

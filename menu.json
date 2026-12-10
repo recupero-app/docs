@@ -5,7 +5,8 @@
 			"title": "Getting started",
 			"children": [
 				{ "title": "Installation", "page": "installation" },
-				{ "title": "Configuration", "page": "configuration" }
+				{ "title": "Configuration", "page": "configuration" },
+				{ "title": "Configuration UI", "page": "ui" }
 			]
 		},
 		{
