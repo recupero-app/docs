@@ -1,6 +1,6 @@
 # Operation
 
-The worker is meant to run unattended. It reports its state in three ways: its log, the file `status.json` and a health check endpoint.
+The worker is meant to run unattended. It reports its state in three ways: its log, the file `status.json` and a health check endpoint. The [configuration UI](?page=ui) shows the same state on its status page.
 
 ## Command line
 
@@ -9,7 +9,6 @@ recupero worker        Run the worker (the default command of the image)
 recupero healthcheck   Ask a running worker whether it is healthy
 recupero schema instance|status
                        Print a JSON Schema
-recupero ui            Configuration UI (planned; exits with an error)
 recupero --version
 ```
 
@@ -18,45 +17,107 @@ Options of `recupero worker`; each can also be set with an environment variable:
 | Option | Environment variable | Default | Purpose |
 | :--- | :--- | :--- | :--- |
 | `--config-dir` | `RECUPERO_CONFIG_DIR` | `/config` | Directory with `instance.json`; read-only for the worker |
-| `--data-dir` | `RECUPERO_DATA_DIR` | `/data` | The worker's own state |
+| `--data-dir` | `RECUPERO_DATA_DIR` | `/data` | The worker's own state, see [Data directory](#data-directory) |
 | `--status-dir` | `RECUPERO_STATUS_DIR` | `/status` | Where `status.json` is written |
 | `--secrets-dir` | `RECUPERO_SECRETS_DIR` | `/run/secrets` | Secret files the configuration refers to |
-| `--poll-interval` | `RECUPERO_POLL_INTERVAL` | `30` | Seconds between checks of `instance.json` (1–3600) |
+| `--poll-interval` | `RECUPERO_POLL_INTERVAL` | `30` | Seconds between checks of `instance.json` when no file event arrives (1–3600) |
 | `--health-addr` | `RECUPERO_HEALTH_ADDR` | `0.0.0.0:8080` | Address of the health check endpoint |
+| `--api-addr` | `RECUPERO_API_ADDR` | `127.0.0.1:8081` | Address of the [internal API](#internal-api) for the UI, or `off` |
 
 `recupero healthcheck` accepts `--health-addr` as well.
 
+The configuration UI is a program of its own, `recupero-ui`, with the commands `serve` and `healthcheck`; see [Configuration UI](?page=ui#command-line) for its options.
+
+## Ports
+
+| Port | Service | Variable | Default address | Published |
+| :--- | :--- | :--- | :--- | :--- |
+| `8080` | Worker health check (`GET /healthz`) | `RECUPERO_HEALTH_ADDR` | `0.0.0.0:8080` | No; used inside the container |
+| `8081` | Worker internal API for the UI | `RECUPERO_API_ADDR` | `127.0.0.1:8081` | Never |
+| `8082` | Configuration UI | `RECUPERO_UI_ADDR` | `127.0.0.1:8082` (image: `0.0.0.0:8082`) | On the host's loopback in the example; [behind a reverse proxy](?page=installation#behind-a-reverse-proxy) with HTTPS otherwise |
+
+Each port can be changed and mapped freely; these defaults keep them apart.
+
 ## Log
 
-The worker logs to standard error: start-up with its directories, every configuration it loads with a summary of the changes, every rejected configuration with the reason, and missing secret files. It stops cleanly on `SIGINT` and `SIGTERM`.
+The worker logs to standard error: start-up with its directories, every configuration it loads with a summary of the changes, every rejected configuration with the reason, the number of missing secret files (their names are in `status.json`, not in the log), what it read from the task lists, what it wrote to the target calendar, and errors reading or writing. Task titles and secrets never appear in the log. It stops cleanly on `SIGINT` and `SIGTERM`.
 
 ## status.json
 
-The worker writes `status.json` to the status directory on start and whenever the state of the configuration changes; an idle worker does not write. The file is replaced atomically, so readers never see a half-written file. The <span class="planned">planned</span> configuration UI will read it.
+The worker writes `status.json` to the status directory on start, whenever the state of the configuration changes, when reading the task lists starts or stops failing, and after every planning run. The file is replaced atomically, so readers never see a half-written file. It holds no task titles, only UIDs.
 
 ```json
 {
-  "schema_version": 1,
-  "updated_at": "2026-12-05T20:15:42Z",
+  "schema_version": 2,
+  "updated_at": "2026-12-10T08:15:42Z",
   "worker": {
-    "version": "0.1.0-rc.1",
-    "started_at": "2026-12-05T20:01:07Z"
+    "version": "0.1.0",
+    "started_at": "2026-12-10T07:01:07Z"
   },
   "config": {
-    "state": "invalid",
+    "state": "ok",
     "active_hash": "sha256:5f1c…",
-    "loaded_at": "2026-12-05T20:01:07Z",
-    "last_error": {
-      "at": "2026-12-05T20:15:42Z",
-      "hash": "sha256:a93e…",
-      "message": "no account with id \"office\"",
-      "path": "/calendars/1/account"
+    "loaded_at": "2026-12-10T07:01:07Z",
+    "last_error": null,
+    "missing_secrets": []
+  },
+  "sync": {
+    "last_sync_at": "2026-12-10T08:15:40Z",
+    "last_success_at": "2026-12-10T08:15:40Z",
+    "task_count": 42,
+    "open_task_count": 17,
+    "error": null,
+    "sources": [
+      {
+        "id": "todos",
+        "list_count": 1,
+        "task_count": 42,
+        "open_task_count": 17,
+        "skipped_count": 0,
+        "last_success_at": "2026-12-10T08:15:40Z",
+        "error": null
+      }
+    ]
+  },
+  "plan": {
+    "planned_at": "2026-12-10T08:15:42Z",
+    "horizon_end": "2026-12-23T23:00:00Z",
+    "scheduled_task_count": 15,
+    "conflict_count": 1,
+    "deferred_task_count": 1,
+    "overdue_task_count": 0,
+    "next_block": {
+      "uid": "3f6d1c2e-8a7b-4c1d-9e0f-2a5b6c7d8e9f",
+      "start": "2026-12-10T09:00:00Z",
+      "end": "2026-12-10T09:30:00Z"
+    },
+    "error": null,
+    "calendars": [
+      { "id": "main", "event_count": 23, "last_success_at": "2026-12-10T08:15:41Z", "error": null },
+      { "id": "work", "event_count": 31, "last_success_at": "2026-12-10T08:15:41Z", "error": null }
+    ],
+    "conflicts": [
+      { "uid": "a81b7c55-0d3e-4f62-b9a1-77c3e5d2f410", "reason": "late" }
+    ],
+    "writes": {
+      "calendar": "main",
+      "dry_run": false,
+      "created": 2,
+      "updated": 1,
+      "deleted": 0,
+      "conflicts": 0,
+      "block_count": 38,
+      "fixed_count": 3,
+      "last_write_at": "2026-12-10T08:15:42Z",
+      "error": null
     }
   }
 }
 ```
 
-Times are in UTC (RFC 3339). Hashes are the SHA-256 of the file content.
+Times are in UTC (RFC 3339). Hashes are the SHA-256 of the file content. `sync` and `plan` are missing until the first read and the first planning run.
+
+### config
 
 | `config.state` | Meaning |
 | :--- | :--- |
@@ -64,14 +125,91 @@ Times are in UTC (RFC 3339). Hashes are the SHA-256 of the file content.
 | `invalid` | The current `instance.json` was rejected; the last valid configuration (`active_hash`) stays in use |
 | `missing` | The worker has not seen a valid configuration yet and is idle |
 
-`last_error` explains why the current file is not in use; it is `null` when there is nothing to report. Its `path` is a JSON Pointer to the offending value, if known. The format is described by `recupero schema status` and [`schema/status.schema.json`](https://github.com/recupero-app/recupero/blob/main/schema/status.schema.json).
+`last_error` explains why the current file is not in use, with `at`, the `hash` of the rejected file, a `message` and a `path`, a JSON Pointer to the offending value if known (for example `/calendars/1/account`). It is `null` when there is nothing to report. `missing_secrets` lists the secret files the active configuration names that are not in the secrets directory, by name; the configuration is used anyway.
+
+### sync
+
+The last read of all task sources: when it finished (`last_sync_at`) and last succeeded (`last_success_at`), the number of to-dos (`task_count`, completed ones included) and of open ones, and an `error` if something went wrong. `sources` has the same per task source, by `id`, with the number of task lists read (`list_count`) and of calendar objects that could not be read as to-dos (`skipped_count`). Paths of task lists are left out, as they may contain the user name. If a read fails, the counts are those of the last successful read.
+
+### plan
+
+The last planning run:
+
+| Field | Meaning |
+| :--- | :--- |
+| `planned_at`, `horizon_end` | When the plan was made and the end of the planning horizon |
+| `scheduled_task_count` | Tasks that are fully planned |
+| `conflict_count` | Tasks planned after their due date or not plannable before it |
+| `deferred_task_count` | Tasks not (fully) planned that have no due date within the horizon |
+| `overdue_task_count` | Open tasks whose due date has passed |
+| `next_block` | The next planned block: the task's UID, `start` and `end`; `null` if there is none |
+| `error`, `calendars` | Why the known busy times are incomplete, if they are, and the last read of each calendar (`event_count` within the horizon) |
+| `conflicts` | Tasks with a conflict, by UID, and the reason |
+| `writes` | What was written to the target calendar; `null` without a target calendar |
+
+| Conflict `reason` | Meaning |
+| :--- | :--- |
+| `late` | Planned, but it ends after its due date |
+| `no_time` | Not (fully) planned although its due date is within the horizon or passed |
+| `pinned_overlap` | A block of it that was moved by hand overlaps a busy time |
+| `write_conflict` | A block of it was changed on the server while Recupero wrote it (HTTP 412); it is read again and replanned |
+| `travel_overlap` | A block of it that stays where it is (running, changed by hand or about to start) lies in travel time; the travel time is written in full anyway |
+
+In `writes`, `created`, `updated` and `deleted` count the blocks of the last run, `conflicts` the writes refused because the block had changed on the server, `block_count` all blocks Recupero manages in the calendar (past ones included) and `fixed_count` those changed by hand, which Recupero leaves alone. With `dry_run` (see [Writing](?page=configuration#writing)), nothing was written and the counts say what would have been.
+
+The format is described by `recupero schema status` and [`schema/status.schema.json`](https://github.com/recupero-app/recupero/blob/main/schema/status.schema.json). Version 2, that of release 0.1.0, added `config.missing_secrets`.
 
 ## Health check
 
-The worker serves a single HTTP endpoint, `GET /healthz`, on `--health-addr`. It answers `200 ok` as long as the worker's main loop has run within the last three poll intervals, otherwise `503`. Every other request gets `404`. The endpoint tells nothing about the configuration; use `status.json` for that.
+The worker serves `GET /healthz` on `--health-addr`. It answers `200 ok` as long as the worker's main loop has run within the last three poll intervals, otherwise `503`. Every other request gets `404`. The endpoint tells nothing about the configuration or the plan; use `status.json` for that.
 
-The container image runs `recupero healthcheck` every 30 seconds, which asks the endpoint over the loopback interface. The port does not need to be published.
+The container image runs `recupero healthcheck` every 30 seconds, which asks the endpoint over the loopback interface. The port does not need to be published. The UI image has a health check of its own (`recupero-ui healthcheck`).
+
+## Data directory
+
+The worker keeps its own state in the data directory (`/data`):
+
+| File | Content |
+| :--- | :--- |
+| `plan.json` | The last plan: blocks and what became of each task, by UID, without titles |
+| `blocks.json` | Every block Recupero wrote to the target calendar, with its `ETag` and hash, so that it can tell what you changed |
+
+Nothing else needs access to it. If it is lost, the worker takes its blocks back from the target calendar by their marker.
+
+## Internal API
+
+The worker serves a small HTTP API for the configuration UI on `--api-addr`. **It has no login of its own**: never publish it and let nothing but the UI reach it. By default it listens on `127.0.0.1:8081`; in the example Compose file on a network of its own that only the UI joins and that has no route out. Turn it off with `--api-addr off` if you do not run the UI.
+
+| Method and path | Purpose |
+| :--- | :--- |
+| `GET /v1/status` | The same report as `status.json` |
+| `GET /v1/plan` | The current plan, with the titles of blocks, busy times and tasks |
+| `POST /v1/caldav-test` | A [connection test](?page=ui#connection-test) of a saved account, or of a new one with a password typed once |
+| `POST /v1/preview` | A [preview](?page=ui#preview) with an unsaved configuration; writes nothing |
+| `DELETE /v1/preview/<id>` | Delete the temporary calendar of a preview |
+
+Errors are answered with a 4xx or 5xx status and a JSON object with `error`. More than five connection tests within a minute get `429`; one preview runs at a time, others get `409`. Task titles leave the worker only here, from memory. The documents are described in [`crates/recupero-config/src/api.rs`](https://github.com/recupero-app/recupero/blob/main/crates/recupero-config/src/api.rs); the API may change with any release.
+
+## Backups
+
+Back up:
+
+| What | Why |
+| :--- | :--- |
+| `./config` | `instance.json` and the UI's backups of it (`instance.json.<UTC time>.backup`) |
+| `./secrets` | The secret files; keep the backup as protected as the files |
+| The `data` volume | `plan.json` and `blocks.json` |
+| The `ui-state` volume | The UI's generated login (`login.json`) and the last used TOTP step |
+
+The `status` volume needs no backup; the worker writes it anew. Your tasks and events stay on your CalDAV server.
+
+To go back to an earlier configuration, restore it on the UI's **History** page; see [Saving and backups](?page=ui#saving-and-backups). Without the UI, copy a backup over `instance.json`; the worker picks it up by itself.
 
 ## Upgrading
 
-Replace the image or binary and restart the worker. The configuration format is versioned, see [Configuration](?page=configuration#versions). Read the release notes of every [release](https://github.com/recupero-app/recupero/releases) you skip.
+Replace the images or the binary and restart. Keep the worker and the UI at the same version: pin both to the same tag, for example `0.1.0`, and change both together. The configuration format is versioned, see [Configuration](?page=configuration#versions). Read the release notes of every [release](https://github.com/recupero-app/recupero/releases) you skip; before 1.0, a minor version may contain incompatible changes.
+
+```sh
+docker compose pull
+docker compose up -d
+```

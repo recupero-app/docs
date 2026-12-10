@@ -4,16 +4,16 @@
 
 Recupero is a self-hosted, resource-efficient calendar assistant. It reads your tasks, finds time for them in your calendar and reschedules when plans change. It runs on your own hardware, down to a small single-board computer.
 
-> **Note:** Recupero is at an early stage. The worker loads and checks its configuration and reports its state, but it does **not schedule anything yet**. The only published version is the pre-release `0.1.0-rc.1`. This documentation describes what exists today; features that do not exist yet are marked <span class="planned">planned</span>.
+> **Note:** Recupero is at an early stage; `0.1.0` is its first release. Before 1.0, a minor version may change the configuration in an incompatible way; the release notes say so. Features that do not exist yet are marked <span class="planned">planned</span>.
 
 ## How it works
 
-- **A standalone worker**, written in Rust and shipped as a single static binary or a minimal container image. It opens no port apart from a health check.
+- **A standalone worker**, written in Rust and shipped as a single static binary or a minimal container image. It reads your tasks (CalDAV to-dos), plans them into the free time in your calendar, with subtasks, checklists, rhythms and travel time, and writes the plan as events into your calendar. It replans when something changes and never overwrites a block you changed by hand.
 - **One configuration file**, `instance.json`, described by a versioned JSON Schema. The worker picks up changes while running and keeps the last valid configuration if a new one is invalid.
-- **A status file**, `status.json`, in which the worker reports which configuration it is running with and why a new one was rejected.
-- **Secrets stay out of the configuration**: it only names files that hold them.
-- <span class="planned">planned</span> **Scheduling**: reading tasks (CalDAV to-dos first), finding free time and writing events to your calendar.
-- <span class="planned">planned</span> **An optional configuration UI** that runs as a separate container and writes `instance.json`. Recupero will run without it.
+- **An optional configuration UI**, a separate container (`ghcr.io/recupero-app/recupero-ui`) that edits `instance.json` in the browser, tests connections, previews the plan and shows what the worker is doing. Recupero runs without it.
+- **A status file**, `status.json`, in which the worker reports its configuration, the last read of your task lists and calendars, and the last plan.
+- **Secrets stay out of the configuration**: it only names files that hold them, and only the worker reads them.
+- **No cloud**: the worker connects only to the CalDAV servers in your configuration and publishes no port.
 
 ## Where to go next
 
@@ -21,7 +21,8 @@ Recupero is a self-hosted, resource-efficient calendar assistant. It reads your 
 | :--- | :--- |
 | Run Recupero with Docker or Podman, or as a binary | [Installation](?page=installation) |
 | Write `instance.json` | [Configuration](?page=configuration) |
-| Check that the worker runs and sees your configuration | [Operation](?page=operation) |
+| Edit the configuration in the browser | [Configuration UI](?page=ui) |
+| Check what the worker does, back it up and upgrade it | [Operation](?page=operation) |
 | Check that a download or image is genuine | [Releases and verification](?page=releases) |
 | Know how Recupero protects your data, or report a vulnerability | [Security](?page=security) |
 
