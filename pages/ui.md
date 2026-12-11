@@ -23,6 +23,12 @@ The UI writes the configuration; the worker reads it. The UI never reads the sec
 
 The fields follow [Configuration](?page=configuration). Changes on several pages are kept as a draft in the browser until you save them. A form's **Apply** button changes the draft only; `instance.json` changes, and the worker sees the change, only with **Save to instance.json** in the bar at the top, which stays visible while there are unsaved changes.
 
+Fields for categories, on **Contexts & working hours** and **Category rules**, offer an A–Z list of the categories that to-dos and events on the CalDAV server already use; typing a name by hand still works. A category kept only in a calendar app's own settings appears in the list once an item uses it.
+
+## Hints
+
+Every page has a **?** button next to its heading. It shows or hides a few short hints on the page: what it does, its main fields and common pitfalls. The hints are part of the UI; nothing is loaded from elsewhere. They end with a link to the matching part of this documentation, which opens in a new tab only when you follow it.
+
 ## Saving and backups
 
 The browser checks input as you type. Before it writes, the UI checks the whole file with the worker's own rules and refuses a file the worker would reject. It writes the file atomically, and the worker picks it up by itself.
