@@ -149,6 +149,36 @@ Every configured calendar is read for busy time. `busy` decides which of its eve
 
 Cancelled events never block time. Recurring events are expanded by the server; where it cannot, Recupero expands them itself, in the event's own time zone, with `EXDATE`s and moved occurrences. Baïkal, for one, cannot expand the events of calendars created on its administration page (their time zone is a bare name); Recupero then stops asking it for a day and says so once in the log and in `status.json`. Setting a full `calendar-timezone` on such a calendar fixes it on the server.
 
+#### Example: a holiday calendar
+
+Recupero has no holiday setting of its own. You add the holidays as a calendar and decide with `busy` whether they block time. To get one, import an ICS file with the holidays of your region into a calendar on your DAV server, or subscribe to a holiday calendar in a client. Recupero reads only collections on the server, so the calendar needs a path there for `collection`.
+
+**Holidays as days off.** With `always`, every event blocks time. A holiday is an all-day event, so the whole day is busy and nothing is planned on it:
+
+```json
+"calendars": [
+  { "id": "main", "account": "home", "collection": "/calendars/alex/personal/", "role": "target" },
+  { "id": "holidays", "account": "home", "collection": "/calendars/alex/holidays/", "role": "busy", "busy": "always" }
+]
+```
+
+**Holidays for information only.** With `auto`, the default, an event blocks time unless it is marked as free (`TRANSP:TRANSPARENT`). Holiday feeds usually mark their days as free, so they then do not block. If your feed marks them as busy, or to be sure, use `never`:
+
+```json
+"calendars": [
+  { "id": "main", "account": "home", "collection": "/calendars/alex/personal/", "role": "target" },
+  { "id": "holidays", "account": "home", "collection": "/calendars/alex/holidays/", "role": "busy", "busy": "never" }
+]
+```
+
+Keep in mind:
+
+- **Busy time blocks every context.** A calendar blocks either all [contexts](#contexts) or none. A holiday that keeps work tasks off the day but still lets private tasks be planned is not possible yet.
+- **Events that do not block are ignored entirely.** They do not count toward any context's daily budget either, even if the holiday calendar is listed in a context's `calendars` or its events match `event_categories`.
+- **Events never open planning time.** Only the `hours` of a context do. A context meant for holidays therefore does not get its tasks planned on holidays only; it gets them in its working hours, like every context.
+
+How the settings of a context work together is described under [Contexts](#contexts).
+
 ### Sync
 
 The worker asks every task list and calendar for its change token, one small request each, and fetches only what changed. It replans after a change and, without changes, every quarter of an hour. Its own writes do not count as changes.
