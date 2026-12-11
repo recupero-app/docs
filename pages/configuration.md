@@ -177,7 +177,7 @@ Keep in mind:
 - **Events that do not block are ignored entirely.** They do not count toward any context's daily budget either, even if the holiday calendar is listed in a context's `calendars` or its events match `event_categories`.
 - **Events never open planning time.** Only the `hours` of a context do. A context meant for holidays therefore does not get its tasks planned on holidays only; it gets them in its working hours, like every context.
 
-How the settings of a context work together is described under [Contexts](#contexts).
+How the settings of a context work together is described under [How the planning settings work together](#how-the-planning-settings-work-together).
 
 ### Sync
 
