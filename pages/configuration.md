@@ -185,7 +185,7 @@ Blocks already in the calendar stay where they are as long as they still fit; a 
 
 ### Contexts
 
-A context is an area of life with its own planning hours, for example work and private time. Without contexts, Recupero plans from Monday to Friday, 09:00 to 17:00.
+A context is an area of life with its own planning hours, for example work and private time. Without contexts, Recupero plans from Monday to Friday, 09:00 to 17:00. How contexts, calendars, categories and the other planning settings act together, with examples, is described under [How the planning settings work together](#how-the-planning-settings-work-together).
 
 | Field | Description |
 | :--- | :--- |
@@ -201,7 +201,7 @@ A context is an area of life with its own planning hours, for example work and p
 `hours` has one entry per weekday: `mon`, `tue`, `wed`, `thu`, `fri`, `sat` and `sun`. On a missing day nothing is planned. Each day has:
 
 - `windows`: times of day in which tasks may be planned, each with `start` and `end` as `HH:MM`. `end` must be later than `start`; `24:00` is the end of the day. The windows must be in order and must not overlap.
-- `max_minutes` (optional): the budget for the day, from 1 to 1440. Busy time from the context's `calendars` and `event_categories` counts toward it, and so do the planned blocks. Unlimited if omitted.
+- `max_minutes` (optional): the budget for the day, from 1 to 1440. Busy time from the context's `calendars` and `event_categories` counts toward it as far as it lies in the day's windows, and so do the planned blocks. Unlimited if omitted.
 
 ### Category rules
 
@@ -282,6 +282,267 @@ Travel time counts toward the daily budget of the context its event or to-do bel
 Events are never moved. Recupero's blocks move out of the way of travel time, which is always written in full. Blocks that stay where they are (running, changed by hand or within `freeze_minutes`) stay even in travel time; `status.json` then reports a `travel_overlap` conflict for their to-do.
 
 Travel blocks follow their event when it moves and are deleted with it. A travel block you edit stays as you left it while its event exists; one you delete is not written again while its event stays at that time.
+
+## How the planning settings work together
+
+Contexts, calendars, categories and the planning settings each answer one question. This section goes through them in the order Recupero asks them, then shows complete examples.
+
+### Where a task may be planned: working hours
+
+Tasks are planned only in the `hours` of a context, nowhere else. An event never opens planning time: an appointment on a Saturday does not make Saturday plannable, and a holiday does not either. If a day has no entry in `hours`, nothing of that context is planned on it.
+
+Without any contexts, one context applies: Monday to Friday, 09:00 to 17:00, without a budget. As soon as you add a context, only the contexts you configure count.
+
+The windows of different contexts may overlap, for example a work context from 08:00 to 18:00 and a private one from 17:00 to 21:00. Time taken by a block of one context is taken for all of them.
+
+### Which context a task belongs to
+
+Each open to-do of every task source is planned, in exactly one context:
+
+1. The first context, in the order of `contexts`, whose `task_categories` contain one of the to-do's categories.
+2. Otherwise the first context whose `task_sources` contain the task list the to-do comes from.
+3. Otherwise the context marked `default`, or the first context if none is.
+
+So a category beats the task list: a to-do in the work list with the category `Private` goes to the context that lists `Private` in `task_categories`.
+
+### What takes time away: busy events
+
+Every configured calendar is read, and each of its events either blocks time or is ignored, as `busy` of its calendar decides (`auto`, `always` or `never`, see [Calendars](#calendars)). Cancelled events and Recupero's own blocks never block.
+
+An event that blocks time blocks it **in every context**, whatever its calendar or categories. `buffer_minutes` of free time is kept before and after it.
+
+`calendars` and `event_categories` of a context do not decide whether an event blocks; they only decide which daily budget it counts toward:
+
+- A blocking event counts toward the budget (`max_minutes`) of each context that lists its calendar in `calendars` or one of its categories in `event_categories`.
+- Only the part of the event that lies in the context's windows on that day counts. An evening appointment does not use up the budget of a context that ends at 17:00.
+- An event that does not block counts nowhere, even if its calendar is listed.
+
+A context's budget is used by the busy time that counts toward it, by its own blocks and by the travel time of its errands. The buffer and the breaks of a rhythm do not count.
+
+### How long a task is and how it is cut into blocks
+
+A to-do needs, in this order of precedence:
+
+1. its own estimate: `X-ESTIMATED-DURATION`, else `DURATION`;
+2. else `duration_minutes` of the first [category rule](#category-rules) that matches one of its categories;
+3. else `default_duration_minutes`.
+
+Many task apps set no estimate (OpenTasks, for one), so for them the category rule or the default decides. Time already done is taken off, see [Planning](#planning).
+
+The task is then placed into the earliest free time of its context:
+
+- A gap is the free time in a window, less `buffer_minutes` toward every busy time and every block. Gaps shorter than `min_block_minutes` are not used.
+- Blocks start on full five minutes.
+- With `split.enabled` (or `split` of its category rule), a task may be spread over several gaps, no part shorter than `split.min_part_minutes`. Without, it gets one block in a gap long enough for all of it, or none.
+- With a [rhythm](#rhythms), the task is cut into units of `work_minutes` with the rhythm's breaks in between, whatever `split` says. A category rule's `rhythm` wins over the context's. Versions of the configuration UI after 0.1.0 offer templates for common rhythms.
+
+### When a task is planned
+
+- **Horizon**: Recupero plans from now to the end of `horizon_days`, today included.
+- **Start**: a to-do's `DTSTART` is the earliest time it may be planned (an all-day start: the beginning of that day). A to-do that cannot be planned completely within the horizon is reported as deferred, not as a conflict, as long as it has no due date within the horizon. One whose start lies after the horizon is such a case.
+- **Order**: overdue to-dos first, then by priority, then by due date. A higher priority goes first only if no due date breaks because of it.
+- **Freeze**: within `freeze_minutes` from now, no new block starts. Blocks that start in that time stay where they are, unless a busy event now covers them.
+- **Stability**: a block in the calendar stays where it is as long as it still fits. It is not pulled forward when earlier time becomes free. Only if keeping the blocks would make a due date fail that planning anew would meet does the whole plan move. A block you move or edit by hand stays where you put it for good. A block you delete keeps its task out of that time: the task is planned elsewhere at once, while other tasks may use the time.
+
+### Conflicts
+
+When the plan cannot serve a to-do, [`status.json`](?page=operation#plan) and the status page of the UI list it with a reason:
+
+| Reason | What it means | What helps |
+| :--- | :--- | :--- |
+| `late` | Planned, but it ends after its due date | More time before the due date: longer windows, a higher `max_minutes`, a smaller buffer, fewer other tasks; or a later due date |
+| `no_time` | Not (fully) planned although its due date is within the horizon or has passed | The same as for `late`; with `split.enabled` off, also a long enough gap |
+| `pinned_overlap` | A block you moved or edited by hand overlaps a busy time | Move or delete that block |
+| `write_conflict` | A block changed on the server while Recupero wrote it | Nothing: it is read again and planned at the next run |
+| `travel_overlap` | A block that stays where it is lies in travel time | Move or delete that block |
+
+### Example: a work context with a duty calendar
+
+Your employer's appointments are in a calendar called "Dienst". They should keep work tasks out of that time and count toward a work day of at most six hours of work. Private appointments should keep tasks out too, but leave the work budget alone.
+
+```json
+"calendars": [
+  { "id": "main", "account": "home", "collection": "/calendars/alex/personal/", "role": "target" },
+  { "id": "dienst", "account": "home", "collection": "/calendars/alex/dienst/", "role": "busy" }
+],
+"planning": {
+  "buffer_minutes": 10,
+  "split": { "enabled": true, "min_part_minutes": 30 },
+  "contexts": [
+    {
+      "id": "work",
+      "hours": {
+        "mon": { "windows": [{ "start": "08:00", "end": "17:00" }], "max_minutes": 360 },
+        "tue": { "windows": [{ "start": "08:00", "end": "17:00" }], "max_minutes": 360 },
+        "wed": { "windows": [{ "start": "08:00", "end": "17:00" }], "max_minutes": 360 },
+        "thu": { "windows": [{ "start": "08:00", "end": "17:00" }], "max_minutes": 360 },
+        "fri": { "windows": [{ "start": "08:00", "end": "17:00" }], "max_minutes": 360 }
+      },
+      "task_sources": ["work-todos"],
+      "calendars": ["dienst"]
+    },
+    {
+      "id": "private",
+      "default": true,
+      "hours": {
+        "mon": { "windows": [{ "start": "18:00", "end": "21:00" }] },
+        "tue": { "windows": [{ "start": "18:00", "end": "21:00" }] },
+        "wed": { "windows": [{ "start": "18:00", "end": "21:00" }] },
+        "thu": { "windows": [{ "start": "18:00", "end": "21:00" }] },
+        "fri": { "windows": [{ "start": "18:00", "end": "21:00" }] },
+        "sat": { "windows": [{ "start": "10:00", "end": "14:00" }] }
+      }
+    }
+  ]
+}
+```
+
+On a Tuesday, "Dienst" has meetings from 09:00 to 11:00 and from 14:00 to 15:30, and your personal calendar has a dentist appointment from 12:00 to 13:00. At 07:30 the work list holds one task of three hours, which may be split.
+
+- The meetings lie in the work window and count: 210 minutes. 150 minutes of the budget are left for work tasks.
+- The dentist blocks time but counts toward no budget, as `main` is not in the work context's `calendars`.
+- With the buffer, the free gaps are 08:00–08:50, 11:10–11:50, 13:10–13:50 and 15:40–17:00.
+- The task gets 08:00–08:50, 11:10–11:50 and 13:10–13:50: 130 minutes. Only 20 minutes of budget are left, less than `min_part_minutes`, so the last 50 minutes go to Wednesday.
+- A "Dienst" event from 18:30 to 20:00 would count nothing toward the work budget, as it lies outside the work window, but it would block the private evening.
+
+Private to-dos, those from any other task list, go to `private`, as it is the default. A to-do in the work list goes there too if `private` lists one of its categories in `task_categories`.
+
+### Example: a two-week shift pattern
+
+You work early shifts and late shifts in turn, week by week. Recupero has no setting for this; a calendar with the shifts does it. Put the two shifts as recurring events into a calendar of their own, each repeating every second week:
+
+```text
+BEGIN:VEVENT
+UID:early-shift
+SUMMARY:Early shift
+DTSTART;TZID=Europe/Berlin:20270104T060000
+DTEND;TZID=Europe/Berlin:20270104T140000
+RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TU,WE,TH,FR
+END:VEVENT
+BEGIN:VEVENT
+UID:late-shift
+SUMMARY:Late shift
+DTSTART;TZID=Europe/Berlin:20270111T140000
+DTEND;TZID=Europe/Berlin:20270111T220000
+RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TU,WE,TH,FR
+END:VEVENT
+```
+
+The first starts on Monday, 4 January 2027, the second a week later. Then give the calendar `busy: always`, so that the shifts block time even if the app that created them marked them as free, and let the working hours cover both shifts' free time:
+
+```json
+"calendars": [
+  { "id": "main", "account": "home", "collection": "/calendars/alex/personal/", "role": "target" },
+  { "id": "shifts", "account": "home", "collection": "/calendars/alex/shifts/", "role": "busy", "busy": "always" }
+],
+"planning": {
+  "contexts": [
+    {
+      "id": "private",
+      "hours": {
+        "mon": { "windows": [{ "start": "07:00", "end": "22:00" }], "max_minutes": 180 },
+        "tue": { "windows": [{ "start": "07:00", "end": "22:00" }], "max_minutes": 180 },
+        "wed": { "windows": [{ "start": "07:00", "end": "22:00" }], "max_minutes": 180 },
+        "thu": { "windows": [{ "start": "07:00", "end": "22:00" }], "max_minutes": 180 },
+        "fri": { "windows": [{ "start": "07:00", "end": "22:00" }], "max_minutes": 180 },
+        "sat": { "windows": [{ "start": "10:00", "end": "18:00" }] },
+        "sun": { "windows": [{ "start": "10:00", "end": "18:00" }] }
+      }
+    }
+  ]
+}
+```
+
+In an early-shift week, tasks are planned from 14:10 to 22:00 (the shift plus the buffer of 10 minutes); in a late-shift week from 07:00 to 13:50. As the windows only say when planning is possible at all, they must span both kinds of day; the shifts take their part away. `shifts` is not in the context's `calendars`, so the shifts do not use up the 180 minutes of a work day. A day off is simply a day without a shift: delete or move that occurrence in your calendar app.
+
+How a calendar of whole days off (public holidays) is set up is shown under [Calendars](#calendars).
+
+### Example: two workers for two target calendars
+
+One worker writes to one target calendar. To have, say, work tasks planned into one calendar and private tasks into another, run two workers. Each needs:
+
+- its own `instance.json` with its own target calendar and its own task lists. Give `collection` for each task source: without it, a worker reads every task list of the account, and both workers would plan the same to-dos;
+- its own data directory, as `blocks.json` there belongs to one target calendar, and its own status directory;
+- the other worker's target calendar as a calendar with `role: busy`.
+
+The work worker's calendars and task lists:
+
+```json
+"task_sources": [
+  { "id": "work-todos", "account": "home", "collection": "/calendars/alex/work-tasks/" }
+],
+"calendars": [
+  { "id": "work-plan", "account": "home", "collection": "/calendars/alex/work-plan/", "role": "target" },
+  { "id": "home-plan", "account": "home", "collection": "/calendars/alex/home-plan/", "role": "busy" }
+]
+```
+
+And the private worker's, the other way round:
+
+```json
+"task_sources": [
+  { "id": "home-todos", "account": "home", "collection": "/calendars/alex/home-tasks/" }
+],
+"calendars": [
+  { "id": "home-plan", "account": "home", "collection": "/calendars/alex/home-plan/", "role": "target" },
+  { "id": "work-plan", "account": "home", "collection": "/calendars/alex/work-plan/", "role": "busy" }
+]
+```
+
+With Docker Compose, two services with their own directories and volumes; the other settings are as in [Installation](?page=installation#docker-compose):
+
+```yaml
+services:
+  worker-work:
+    image: ghcr.io/recupero-app/recupero:0.1.0
+    volumes:
+      - ./work/config:/config:ro
+      - work-data:/data
+      - work-status:/status
+      - ./secrets:/run/secrets:ro
+  worker-home:
+    image: ghcr.io/recupero-app/recupero:0.1.0
+    volumes:
+      - ./home/config:/config:ro
+      - home-data:/data
+      - home-status:/status
+      - ./secrets:/run/secrets:ro
+
+volumes:
+  work-data:
+  work-status:
+  home-data:
+  home-status:
+```
+
+A configuration UI edits one `instance.json`; for two workers, run one UI for each.
+
+> **Note:** Recupero ignores every event that carries its block marker (`X-RECUPERO-RELATED-TO`), in every calendar. So the events you put into the other target calendar yourself block time, but the blocks the other worker writes there do not: the two workers may plan blocks at the same time. Give their contexts working hours that do not overlap if that matters to you.
+
+### Example: one-hour blocks, never split
+
+Every task should be one block of an hour, never cut into pieces:
+
+```json
+"planning": {
+  "default_duration_minutes": 60,
+  "buffer_minutes": 10,
+  "split": { "enabled": false }
+}
+```
+
+- A to-do without an estimate and without a category rule with `duration_minutes` gets 60 minutes, in one block.
+- A to-do with an estimate keeps it. One of two hours needs a single free gap of two hours; until there is one, it is not planned.
+- The gap must be 60 minutes **after** the buffer. Take a window from 08:00 to 12:00 with meetings from 09:00 to 10:00 and from 11:15 to 12:00. The gaps are 08:00–08:50 (50 minutes, as the buffer before 09:00 is taken off) and 10:10–11:05 (55 minutes). Neither holds an hour, so nothing is planned that morning. With `buffer_minutes: 0`, both 08:00–09:00 and 10:00–11:00 would fit.
+- Two one-hour blocks follow each other with the buffer in between: 13:00–14:00, then 14:10–15:10.
+
+To have long tasks worked in one-hour pieces as well, use a rhythm instead. It cuts every task into units of `work_minutes`, whatever `split` says:
+
+```json
+"rhythms": [{ "id": "hourly", "work_minutes": 60, "break_minutes": 10 }]
+```
+
+Name it with `"rhythm": "hourly"` in a context or a category rule. A task of two and a half hours then gets two blocks of an hour and one of half an hour, at least ten minutes apart.
 
 ## Writing
 
