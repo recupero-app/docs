@@ -592,13 +592,19 @@ Recupero writes one event per block, titled like the to-do (for a checklist item
 - `X-RECUPERO-RELATED-TO`: the UID of the to-do (for a travel block: of the event or to-do).
 - `X-RECUPERO-ITEM`: for a checklist item, a hash of the item's text. If you change an item's text, it counts as a new item.
 - `X-RECUPERO-TRAVEL`: `to` or `back` for a travel block.
-- `X-RECUPERO-HASH`: a hash over the block's UID, the to-do's UID, start, end, title, description, location and status. Times are taken in UTC and text is normalised, so a server or app that only reformats the event changes nothing. Alarms, colours and `TRANSP` are not part of it.
+- `X-RECUPERO-HASH`: a hash over the block's UID, the to-do's UID, start, end, title, description, location, status and, if the block has one, its colour. Times are taken in UTC and text is normalised, so a server or app that only reformats the event changes nothing. Alarms and `TRANSP` are not part of it.
+
+#### Colours
+
+A block takes the colour of its to-do (`COLOR`), else the colour of the to-do's task list, else none. A travel block to or from an errand takes the errand's colour. Blocks are written with `COLOR` (RFC 7986), which only allows CSS colour names, so a list colour such as `#3A87AD` becomes the nearest named colour (`steelblue`). When you change the colour of a to-do or a list, Recupero rewrites its blocks.
+
+Not every app shows the colour of a single event: Nextcloud Calendar and DAVx⁵ (Android) do, Thunderbird and Apple Calendar largely don't. Thunderbird colours events by category instead: give the category `Recupero` a colour there to tell the blocks from other events.
 
 Recupero only ever changes or deletes its own blocks, and only if they did not change on the server meanwhile. A block changed there is read again, never overwritten. `blocks.json` in the data directory remembers every block.
 
 What you do with a block in your calendar app:
 
-- **Move or edit it** (time, title, a note, location, status): the hash no longer matches, and the block stays as you left it, for good. Only deleting it lets Recupero plan that time anew. A block that has the marker but no hash counts as edited.
+- **Move or edit it** (time, title, a note, location, status, colour): the hash no longer matches, and the block stays as you left it, for good. Only deleting it lets Recupero plan that time anew. A block that has the marker but no hash counts as edited.
 - **Lengthen it**: the task gets that much more time. Its other blocks keep their length, and the blocks after it move later, those within `freeze_minutes` too.
 - **Delete or cancel it** (`STATUS:CANCELLED`): the to-do is planned again at once, but not into that time.
 - **Remove the marker**: the block becomes an ordinary event.
