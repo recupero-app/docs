@@ -4,6 +4,10 @@
 
 The UI writes the configuration; the worker reads it. The UI never reads the secret files and never talks to a CalDAV server itself: for status, plan, connection test and preview it asks the worker over the worker's [internal API](?page=operation#internal-api).
 
+## Configuration and tasks
+
+`recupero-web` has two areas behind one login: the configuration pages on this page, and the area for fine-tuning single tasks under `/pwa/` (a placeholder page for now). After the login a visit starts in the task area, or on the configuration pages as long as no CalDAV account is saved. *Tasks* in the sidebar and *Settings* in the task area switch between the two.
+
 ## Pages
 
 | Page | What it does |
