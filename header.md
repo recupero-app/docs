@@ -5,7 +5,7 @@
 
 <div class="docs-bar">
     <button id="docs-menu-toggle" class="docs-icon-button" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="docs-sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg></button>
-    <a class="docs-brand" href="."><img src="assets/images/icon.svg" alt="" width="30" height="30"><span class="docs-brand-name">Recupero docs</span></a>
+    <a class="docs-brand" href="."><img src="assets/images/icon.svg" alt="" width="30" height="30" data-mdp-no-enlarge><span class="docs-brand-name">Recupero docs</span></a>
     <span class="docs-spacer"></span>
     <form class="docs-search" role="search"><input id="docs-search-input" type="search" placeholder="Search" aria-label="Search the documentation" autocomplete="off"></form>
     <button id="light-toggle" class="docs-icon-button" type="button" aria-label="switch to light mode">🌗</button>
