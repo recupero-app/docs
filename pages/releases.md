@@ -17,12 +17,12 @@ Two container images get the same version as a tag, see [Installation](?page=ins
 | Image | Content |
 | :--- | :--- |
 | `ghcr.io/recupero-app/recupero` | The worker, for all four platforms |
-| `ghcr.io/recupero-app/recupero-ui` | The configuration UI; it ships as an image only |
+| `ghcr.io/recupero-app/recupero-web` | The configuration UI; it ships as an image only |
 
 In addition, GitHub stores signed **attestations**:
 
 - build provenance (SLSA) for every archive and for both images,
-- an SBOM attestation for every archive and for both images. The SBOM of the UI image lists the Rust crates of `recupero-ui` and its front end: [markdown-pages.js](https://github.com/schreibtischhelden/markdown-pages.js) and the libraries it brings.
+- an SBOM attestation for every archive and for both images. The SBOM of the UI image lists the Rust crates of `recupero-web` and its front end: [markdown-pages.js](https://github.com/schreibtischhelden/markdown-pages.js) and the libraries it brings.
 
 Builds from the `main` branch (`edge`, `sha-<commit>`) carry build provenance and SBOM attestations for both images as well.
 
@@ -54,7 +54,7 @@ The container images:
 ```sh
 gh attestation verify oci://ghcr.io/recupero-app/recupero:0.1.0 \
   --repo recupero-app/recupero
-gh attestation verify oci://ghcr.io/recupero-app/recupero-ui:0.1.0 \
+gh attestation verify oci://ghcr.io/recupero-app/recupero-web:0.1.0 \
   --repo recupero-app/recupero
 ```
 

@@ -1,6 +1,6 @@
 # Installation
 
-Recupero consists of the worker, `recupero`, and the optional configuration UI, `recupero-ui`. The worker is published as a container image and as static binaries for Linux; the UI as a container image only.
+Recupero consists of the worker, `recupero`, and the optional configuration UI, `recupero-web`. The worker is published as a container image and as static binaries for Linux; the UI as a container image only.
 
 ## Platforms
 
@@ -18,7 +18,7 @@ The binaries are statically linked and bring their own time zone data. The image
 | Image | Content |
 | :--- | :--- |
 | `ghcr.io/recupero-app/recupero` | The worker |
-| `ghcr.io/recupero-app/recupero-ui` | The configuration UI, see [Configuration UI](?page=ui) |
+| `ghcr.io/recupero-app/recupero-web` | The configuration UI, see [Configuration UI](?page=ui) |
 
 Both images are built from the same source and get the same tags:
 
@@ -36,7 +36,7 @@ Always run the worker and the UI at the same version.
 
 ```sh
 docker pull ghcr.io/recupero-app/recupero:0.1.0
-docker pull ghcr.io/recupero-app/recupero-ui:0.1.0
+docker pull ghcr.io/recupero-app/recupero-web:0.1.0
 ```
 
 The worker image starts the worker by default (`recupero worker`) and runs as the unprivileged user `65532`. It uses these directories and has a built-in health check:
@@ -48,7 +48,7 @@ The worker image starts the worker by default (`recupero worker`) and runs as th
 | `/status` | `status.json`, written by the worker | read-write |
 | `/run/secrets` | Secret files that `instance.json` refers to | read-only |
 
-The UI image starts `recupero-ui serve` on port `8082`, also as user `65532`, with a built-in health check. It uses `/config` (read-write: `instance.json` and its backups) and `/state` (its generated login).
+The UI image starts `recupero-web serve` on port `8082`, also as user `65532`, with a built-in health check. It uses `/config` (read-write: `instance.json` and its backups) and `/state` (its generated login).
 
 ## Docker Compose
 
@@ -76,8 +76,8 @@ services:
       - worker-out
       - worker-api
 
-  ui:
-    image: ghcr.io/recupero-app/recupero-ui:0.1.0
+  web:
+    image: ghcr.io/recupero-app/recupero-web:0.1.0
     restart: unless-stopped
     read_only: true
     cap_drop:
@@ -92,21 +92,21 @@ services:
       - "127.0.0.1:8082:8082"
     volumes:
       - ./config:/config
-      - ui-state:/state
+      - web-state:/state
     networks:
       - worker-api
-      - ui
+      - web
 
 networks:
   worker-out:
   worker-api:
     internal: true
-  ui:
+  web:
 
 volumes:
   data:
   status:
-  ui-state:
+  web-state:
 ```
 
 The three networks keep each connection where it belongs:
@@ -115,7 +115,7 @@ The three networks keep each connection where it belongs:
 | :--- | :--- | :--- |
 | `worker-out` | worker | Outgoing connections to your CalDAV servers. No other service joins it. |
 | `worker-api` | worker, UI | The worker's [internal API](?page=operation#internal-api) on port `8081`. It is `internal`, without a route out, and has no login of its own: attach no other service to it and never publish the port. |
-| `ui` | UI | The published port of the UI. |
+| `web` | UI | The published port of the UI. |
 
 The UI needs no outgoing access of its own: connection tests and previews run in the worker.
 
@@ -139,12 +139,12 @@ The directory is mounted as a whole, so a new secret needs no change to the Comp
 
 ```sh
 docker compose up -d
-docker compose logs ui
+docker compose logs web
 ```
 
 At its first start, the UI generates a login token and a TOTP secret and prints them once to its log. Add the TOTP secret (or the `otpauth://` URI) to an authenticator app and keep the token. Then open `http://127.0.0.1:8082`, log in and configure the accounts, task lists and calendars. See [Configuration UI](?page=ui#login) for giving the login as files instead.
 
-Without the UI, copy `instance.example.json` to `./config/instance.json`, adapt it (see [Configuration](?page=configuration)) and leave the `ui` service out.
+Without the UI, copy `instance.example.json` to `./config/instance.json`, adapt it (see [Configuration](?page=configuration)) and leave the `web` service out.
 
 Check the worker's state as described in [Operation](?page=operation). The worker publishes no port; its health check runs inside the container.
 
@@ -154,22 +154,22 @@ The UI is published on the host's loopback interface only. To reach it from else
 
 | Variable | Set it to |
 | :--- | :--- |
-| `RECUPERO_UI_ALLOWED_HOSTS` | The public name the browser uses, for example `ui.example.org`. The list replaces the default (`localhost`, `127.0.0.1` and `[::1]` with port `8082`). |
-| `RECUPERO_UI_SECURE_COOKIE` | `"true"`, so that the session cookie is sent over HTTPS only. |
-| `RECUPERO_UI_TRUSTED_PROXIES` | The address or network the proxy connects from, for example `172.16.0.0/12`. |
+| `RECUPERO_WEB_ALLOWED_HOSTS` | The public name the browser uses, for example `ui.example.org`. The list replaces the default (`localhost`, `127.0.0.1` and `[::1]` with port `8082`). |
+| `RECUPERO_WEB_SECURE_COOKIE` | `"true"`, so that the session cookie is sent over HTTPS only. |
+| `RECUPERO_WEB_TRUSTED_PROXIES` | The address or network the proxy connects from, for example `172.16.0.0/12`. |
 
 ```yaml
-  ui:
+  web:
     environment:
       RECUPERO_WORKER_URL: http://worker:8081
-      RECUPERO_UI_ALLOWED_HOSTS: ui.example.org
-      RECUPERO_UI_SECURE_COOKIE: "true"
-      RECUPERO_UI_TRUSTED_PROXIES: 172.16.0.0/12
+      RECUPERO_WEB_ALLOWED_HOSTS: ui.example.org
+      RECUPERO_WEB_SECURE_COOKIE: "true"
+      RECUPERO_WEB_TRUSTED_PROXIES: 172.16.0.0/12
 ```
 
 - **Allowed hosts.** The UI answers only requests whose `Host` header is on the list; any other host gets `421 Misdirected Request`. It accepts a change only if the request's `Origin` is an allowed host too, and refuses everything else with `403`. This guards against DNS rebinding. An entry without a port, such as `ui.example.org`, allows any port.
-- **Host header.** Let the proxy pass the browser's `Host` on. nginx needs `proxy_set_header Host $host;`; Caddy and Traefik do so by default. If your proxy rewrites `Host` to the upstream address, list that address as well, for example `ui.example.org,recupero-ui:8082`.
-- **Trusted proxies.** Failed logins are counted per client. Behind a proxy, every request comes from the proxy's address, so all clients would share one count. With `RECUPERO_UI_TRUSTED_PROXIES` (or `--trusted-proxy`), the UI reads the client from `X-Forwarded-For`, but only on requests that come from one of these addresses. Set it only to your proxy, never to a network that untrusted clients share.
+- **Host header.** Let the proxy pass the browser's `Host` on. nginx needs `proxy_set_header Host $host;`; Caddy and Traefik do so by default. If your proxy rewrites `Host` to the upstream address, list that address as well, for example `ui.example.org,recupero-web:8082`.
+- **Trusted proxies.** Failed logins are counted per client. Behind a proxy, every request comes from the proxy's address, so all clients would share one count. With `RECUPERO_WEB_TRUSTED_PROXIES` (or `--trusted-proxy`), the UI reads the client from `X-Forwarded-For`, but only on requests that come from one of these addresses. Set it only to your proxy, never to a network that untrusted clients share.
 
 nginx:
 
@@ -195,7 +195,7 @@ ui.example.org {
 }
 ```
 
-**Another port.** If you publish the UI on another port, for example `"127.0.0.1:9000:8082"`, list the port the browser uses: `RECUPERO_UI_ALLOWED_HOSTS: localhost:9000,127.0.0.1:9000`.
+**Another port.** If you publish the UI on another port, for example `"127.0.0.1:9000:8082"`, list the port the browser uses: `RECUPERO_WEB_ALLOWED_HOSTS: localhost:9000,127.0.0.1:9000`.
 
 ## Binaries
 
@@ -231,7 +231,7 @@ cd recupero
 cargo build --release --locked --bin recupero
 # or the images
 docker build --tag recupero .
-docker build --target ui --tag recupero-ui .
+docker build --target web --tag recupero-web .
 ```
 
 To build in Compose instead, replace `image` with `build: <path to the clone>` for the worker and with `build: {context: <path to the clone>, target: ui}` for the UI.

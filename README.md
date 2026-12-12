@@ -10,7 +10,7 @@ Recupero is a self-hosted, resource-efficient calendar assistant. It reads your 
 
 - **A standalone worker**, written in Rust and shipped as a single static binary or a minimal container image. It reads your tasks (CalDAV to-dos), plans them into the free time in your calendar, with subtasks, checklists, rhythms and travel time, and writes the plan as events into your calendar. It replans when something changes and never overwrites a block you changed by hand.
 - **One configuration file**, `instance.json`, described by a versioned JSON Schema. The worker picks up changes while running and keeps the last valid configuration if a new one is invalid.
-- **An optional configuration UI**, a separate container (`ghcr.io/recupero-app/recupero-ui`) that edits `instance.json` in the browser, tests connections, previews the plan and shows what the worker is doing. Recupero runs without it.
+- **An optional configuration UI**, a separate container (`ghcr.io/recupero-app/recupero-web`) that edits `instance.json` in the browser, tests connections, previews the plan and shows what the worker is doing. Recupero runs without it.
 - **A status file**, `status.json`, in which the worker reports its configuration, the last read of your task lists and calendars, and the last plan.
 - **Secrets stay out of the configuration**: it only names files that hold them, and only the worker reads them.
 - **No cloud**: the worker connects only to the CalDAV servers in your configuration and publishes no port.
