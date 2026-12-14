@@ -329,9 +329,10 @@ The windows of different contexts may overlap, for example a work context from 0
 
 Each open to-do of every task source is planned, in exactly one context:
 
-1. The first context, in the order of `contexts`, whose `task_categories` contain one of the to-do's categories.
-2. Otherwise the first context whose `task_sources` contain the task list the to-do comes from.
-3. Otherwise the context marked `default`, or the first context if none is.
+1. The context its [`X-RECUPERO-CONTEXT`](#fine-tuning-a-single-task) names, if one by that id is configured.
+2. Otherwise the first context, in the order of `contexts`, whose `task_categories` contain one of the to-do's categories.
+3. Otherwise the first context whose `task_sources` contain the task list the to-do comes from.
+4. Otherwise the context marked `default`, or the first context if none is.
 
 So a category beats the task list: a to-do in the work list with the category `Private` goes to the context that lists `Private` in `task_categories`.
 
@@ -573,6 +574,38 @@ To have long tasks worked in one-hour pieces as well, use a rhythm instead. It c
 ```
 
 Name it with `"rhythm": "hourly"` in a context or a category rule. A task of two and a half hours then gets two blocks of an hour and one of half an hour, at least ten minutes apart.
+
+## Fine-tuning a single task
+
+The planning settings apply to every to-do of a category, a task list or a context. A single to-do can be planned differently with `X-RECUPERO-*` properties on its `VTODO`. A property beats the category rule, the context and the defaults; one that is not set leaves them in charge.
+
+| Property | Value | What it does |
+| :--- | :--- | :--- |
+| `X-RECUPERO-EXCLUDE` | `TRUE` or `FALSE` | `TRUE`: the to-do is not planned. Its future blocks go, as for a to-do that was deleted; blocks that have started or that you changed by hand stay. |
+| `X-RECUPERO-CONTEXT` | id of a context | Plans the to-do in that context, whatever its categories and task list say. |
+| `X-RECUPERO-SPLIT` | `TRUE` or `FALSE` | Whether the to-do may be spread over several blocks, instead of `split.enabled` or `split` of its category rule. |
+| `X-RECUPERO-MIN-PART` | duration, e.g. `PT30M` | Shortest part when it is split, instead of `split.min_part_minutes`. |
+| `X-RECUPERO-MAX-PART` | duration, e.g. `PT1H30M` | No block of it is longer. A longer to-do is split even if splitting is off. |
+| `X-RECUPERO-RHYTHM` | id of a rhythm, or `NONE` | Works the to-do in that rhythm, instead of the one of its category rule or context. `NONE`: no rhythm. |
+| `X-RECUPERO-TRAVEL-TIME` | duration, e.g. `PT20M` | Travel time each way for an errand, instead of `travel.places` and `travel.default_minutes`. `PT0M`: no travel time, although the to-do has a place. Needs `travel.enabled` and a place. |
+| `X-RECUPERO-DAY` | date, e.g. `20261215` | Plans the to-do on that day only, in the configured time zone. If it does not fit there, it is not planned elsewhere. |
+| `X-RECUPERO-WINDOW` | `HHMM-HHMM`, e.g. `1400-1700` | Plans the to-do only in that time of day, within the hours of its context. |
+
+Durations are iCalendar durations: `PT` followed by hours (`H`) and minutes (`M`), such as `PT45M` or `PT2H`. A value that cannot be read, or an id that is not configured, counts as not set; `GET /v1/tasks` of the worker names it as a warning.
+
+The rules between the settings stay: a rhythm beats splitting, and travel time makes a to-do one block per trip, without a rhythm. Checklist items follow the controls of their to-do; subtasks have their own.
+
+For what iCalendar has standard fields for, Recupero uses those and sets no property of its own: the estimate (`X-ESTIMATED-DURATION`), the earliest start (`DTSTART`), the due date (`DUE`) and the priority (`PRIORITY`). Change those in your task app.
+
+### How the properties are written
+
+Recupero writes them into a to-do only when a change is saved through the worker's API (`PUT /v1/tasks/<uid>/controls`); the worker never changes a to-do on its own. The worker then:
+
+- reads the to-do fresh and writes it back only if it has not changed since you looked at it (`If-Match` with its `ETag`); otherwise the save is refused and you see the current state;
+- changes only the `X-RECUPERO-*` properties you changed and `LAST-MODIFIED`, and leaves every other line of the object as it was, properties of other apps included;
+- plans again at once.
+
+Some task apps drop properties they do not know when they save a to-do. If a setting vanishes after you edited the to-do in another app, that app is the cause.
 
 ## Writing
 
