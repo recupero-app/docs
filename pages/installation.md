@@ -71,6 +71,7 @@ services:
       - ./config:/config:ro
       - data:/data
       - status:/status
+      - api-key:/api-key
       - ./secrets:/run/secrets:ro
     networks:
       - worker-out
@@ -93,6 +94,7 @@ services:
     volumes:
       - ./config:/config
       - web-state:/state
+      - api-key:/api-key:ro
     networks:
       - worker-api
       - web
@@ -106,15 +108,18 @@ networks:
 volumes:
   data:
   status:
+  api-key:
   web-state:
 ```
+
+The `api-key` volume holds the key of the worker's [internal API](?page=operation#internal-api): the worker makes it at its first start and mounts the volume read-write, the UI mounts it read-only and sends the key with every request.
 
 The three networks keep each connection where it belongs:
 
 | Network | Members | Purpose |
 | :--- | :--- | :--- |
 | `worker-out` | worker | Outgoing connections to your CalDAV servers. No other service joins it. |
-| `worker-api` | worker, UI | The worker's [internal API](?page=operation#internal-api) on port `8081`. It is `internal`, without a route out, and has no login of its own: attach no other service to it and never publish the port. |
+| `worker-api` | worker, UI | The worker's [internal API](?page=operation#internal-api) on port `8081`. It is `internal`, without a route out, and every request needs the key from the `api-key` volume. Still, attach no other service to it and never publish the port. |
 | `web` | UI | The published port of the UI. |
 
 The UI needs no outgoing access of its own: connection tests and previews run in the worker.

@@ -23,6 +23,7 @@ Options of `recupero worker`; each can also be set with an environment variable:
 | `--poll-interval` | `RECUPERO_POLL_INTERVAL` | `30` | Seconds between checks of `instance.json` when no file event arrives (1–3600) |
 | `--health-addr` | `RECUPERO_HEALTH_ADDR` | `0.0.0.0:8080` | Address of the health check endpoint |
 | `--api-addr` | `RECUPERO_API_ADDR` | `127.0.0.1:8081` | Address of the [internal API](#internal-api) for the UI, or `off` |
+| `--api-key-file` | `RECUPERO_API_KEY_FILE` | `/api-key/key` | The key of the [internal API](#internal-api); made at the first start if it is missing |
 
 `recupero healthcheck` accepts `--health-addr` as well.
 
@@ -178,7 +179,9 @@ Nothing else needs access to it. If it is lost, the worker takes its blocks back
 
 ## Internal API
 
-The worker serves a small HTTP API for the configuration UI on `--api-addr`. **It has no login of its own**: never publish it and let nothing but the UI reach it. By default it listens on `127.0.0.1:8081`; in the example Compose file on a network of its own that only the UI joins and that has no route out. Turn it off with `--api-addr off` if you do not run the UI.
+The worker serves a small HTTP API for the configuration UI on `--api-addr`. Never publish it and let nothing but the UI reach it. By default it listens on `127.0.0.1:8081`; in the example Compose file on a network of its own that only the UI joins and that has no route out. Turn it off with `--api-addr off` if you do not run the UI.
+
+**Every request needs the worker's key** as `Authorization: Bearer <key>`; a request without it, or with another key, gets `401`. At its first start the worker makes a random 256-bit key in `--api-key-file` (default `/api-key/key`), readable only by its user `65532`. The UI reads the same file (`RECUPERO_API_KEY_FILE`), which it mounts read-only. The key is never logged. To change it, delete the file and restart the worker; the UI reads the file again when the worker refuses the old key. The health check on `8080` needs no key.
 
 | Method and path | Purpose |
 | :--- | :--- |
@@ -201,7 +204,7 @@ Back up:
 | The `data` volume | `plan.json` and `blocks.json` |
 | The `web-state` volume | The UI's generated login (`login.json`) and the last used TOTP step |
 
-The `status` volume needs no backup; the worker writes it anew. Your tasks and events stay on your CalDAV server.
+The `status` and `api-key` volumes need no backup; the worker writes them anew, and the UI reads a new key by itself. Your tasks and events stay on your CalDAV server.
 
 To go back to an earlier configuration, restore it on the UI's **History** page; see [Saving and backups](?page=ui#saving-and-backups). Without the UI, copy a backup over `instance.json`; the worker picks it up by itself.
 
