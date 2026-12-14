@@ -109,6 +109,7 @@ Options of `recupero-web serve`; each can also be set with an environment variab
 | `--state-dir` | `RECUPERO_WEB_STATE_DIR` | `/state` | The UI's own state, such as the generated login |
 | `--site-dir` | `RECUPERO_WEB_SITE_DIR` | `/site` | The pages, scripts and styles; part of the image |
 | `--worker-url` | `RECUPERO_WORKER_URL` | `http://127.0.0.1:8081` | The worker's internal API |
+| `--api-key-file` | `RECUPERO_API_KEY_FILE` | `/api-key/key` | The key of the worker's [internal API](?page=operation#internal-api), made by the worker; read-only for the UI |
 | `--auth` | `RECUPERO_WEB_AUTH` | `totp` | `totp` (token and TOTP code) or `none` |
 | `--token-file` | `RECUPERO_WEB_TOKEN_FILE` | none (generated) | File with the login token |
 | `--totp-file` | `RECUPERO_WEB_TOTP_FILE` | none (generated) | File with the TOTP secret in base32 |
