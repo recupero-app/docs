@@ -26,7 +26,7 @@ Options of `recupero worker`; each can also be set with an environment variable:
 
 `recupero healthcheck` accepts `--health-addr` as well.
 
-The configuration UI is a program of its own, `recupero-ui`, with the commands `serve` and `healthcheck`; see [Configuration UI](?page=ui#command-line) for its options.
+The configuration UI is a program of its own, `recupero-web`, with the commands `serve` and `healthcheck`; see [Configuration UI](?page=ui#command-line) for its options.
 
 ## Ports
 
@@ -34,7 +34,7 @@ The configuration UI is a program of its own, `recupero-ui`, with the commands `
 | :--- | :--- | :--- | :--- | :--- |
 | `8080` | Worker health check (`GET /healthz`) | `RECUPERO_HEALTH_ADDR` | `0.0.0.0:8080` | No; used inside the container |
 | `8081` | Worker internal API for the UI | `RECUPERO_API_ADDR` | `127.0.0.1:8081` | Never |
-| `8082` | Configuration UI | `RECUPERO_UI_ADDR` | `127.0.0.1:8082` (image: `0.0.0.0:8082`) | On the host's loopback in the example; [behind a reverse proxy](?page=installation#behind-a-reverse-proxy) with HTTPS otherwise |
+| `8082` | Configuration UI | `RECUPERO_WEB_ADDR` | `127.0.0.1:8082` (image: `0.0.0.0:8082`) | On the host's loopback in the example; [behind a reverse proxy](?page=installation#behind-a-reverse-proxy) with HTTPS otherwise |
 
 Each port can be changed and mapped freely; these defaults keep them apart.
 
@@ -163,7 +163,7 @@ The format is described by `recupero schema status` and [`schema/status.schema.j
 
 The worker serves `GET /healthz` on `--health-addr`. It answers `200 ok` as long as the worker's main loop has run within the last three poll intervals, otherwise `503`. Every other request gets `404`. The endpoint tells nothing about the configuration or the plan; use `status.json` for that.
 
-The container image runs `recupero healthcheck` every 30 seconds, which asks the endpoint over the loopback interface. The port does not need to be published. The UI image has a health check of its own (`recupero-ui healthcheck`).
+The container image runs `recupero healthcheck` every 30 seconds, which asks the endpoint over the loopback interface. The port does not need to be published. The UI image has a health check of its own (`recupero-web healthcheck`).
 
 ## Data directory
 
@@ -199,7 +199,7 @@ Back up:
 | `./config` | `instance.json` and the UI's backups of it (`instance.json.<UTC time>.backup`) |
 | `./secrets` | The secret files; keep the backup as protected as the files |
 | The `data` volume | `plan.json` and `blocks.json` |
-| The `ui-state` volume | The UI's generated login (`login.json`) and the last used TOTP step |
+| The `web-state` volume | The UI's generated login (`login.json`) and the last used TOTP step |
 
 The `status` volume needs no backup; the worker writes it anew. Your tasks and events stay on your CalDAV server.
 

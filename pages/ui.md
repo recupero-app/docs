@@ -1,6 +1,6 @@
 # Configuration UI
 
-`recupero-ui` edits `instance.json` in the browser and shows what the worker is doing. It runs next to the worker in a container of its own, image `ghcr.io/recupero-app/recupero-ui`. It is optional: the worker runs just as well with a hand-written `instance.json`. See [Installation](?page=installation#docker-compose) for setting it up.
+`recupero-web` edits `instance.json` in the browser and shows what the worker is doing. It runs next to the worker in a container of its own, image `ghcr.io/recupero-app/recupero-web`. It is optional: the worker runs just as well with a hand-written `instance.json`. See [Installation](?page=installation#docker-compose) for setting it up.
 
 The UI writes the configuration; the worker reads it. The UI never reads the secret files and never talks to a CalDAV server itself: for status, plan, connection test and preview it asks the worker over the worker's [internal API](?page=operation#internal-api).
 
@@ -64,21 +64,21 @@ What this does not cover: whoever can save the configuration can point an accoun
 
 ## Login
 
-The UI asks for a token and a TOTP code from an authenticator app (RFC 6238: SHA-1, 30 seconds, six digits). Then it sets a session cookie (`HttpOnly`, `SameSite=Strict`, and `Secure` with `RECUPERO_UI_SECURE_COOKIE`) that is valid for 12 hours.
+The UI asks for a token and a TOTP code from an authenticator app (RFC 6238: SHA-1, 30 seconds, six digits). Then it sets a session cookie (`HttpOnly`, `SameSite=Strict`, and `Secure` with `RECUPERO_WEB_SECURE_COOKIE`) that is valid for 12 hours.
 
-- **Generated:** without files, the UI makes a token and a TOTP secret at its first start, prints them once to its log (`docker compose logs ui`) and keeps them in its state directory as `/state/login.json`, the token only as a hash. To start over, delete that file (or the `ui-state` volume) and restart the UI.
-- **As files:** `RECUPERO_UI_TOKEN_FILE` holds the token, `RECUPERO_UI_TOTP_FILE` the TOTP secret in base32. Either one that is not given is generated.
+- **Generated:** without files, the UI makes a token and a TOTP secret at its first start, prints them once to its log (`docker compose logs web`) and keeps them in its state directory as `/state/login.json`, the token only as a hash. To start over, delete that file (or the `web-state` volume) and restart the UI.
+- **As files:** `RECUPERO_WEB_TOKEN_FILE` holds the token, `RECUPERO_WEB_TOTP_FILE` the TOTP secret in base32. Either one that is not given is generated.
 - **Each code works once**, also across restarts: the last one used is kept in `/state/totp-step`. If it cannot be saved there, the login is refused.
-- **Failed logins** count per client (an IPv4 address or an IPv6 /64 network), replayed codes too. After five, that client waits a minute, twice as long after each further failure, up to an hour. A successful login resets the count. All clients together may fail 100 times, then once per 36 seconds. So one client guessing cannot lock you out. Behind a reverse proxy, set [`RECUPERO_UI_TRUSTED_PROXIES`](?page=installation#behind-a-reverse-proxy), or all clients share one count.
+- **Failed logins** count per client (an IPv4 address or an IPv6 /64 network), replayed codes too. After five, that client waits a minute, twice as long after each further failure, up to an hour. A successful login resets the count. All clients together may fail 100 times, then once per 36 seconds. So one client guessing cannot lock you out. Behind a reverse proxy, set [`RECUPERO_WEB_TRUSTED_PROXIES`](?page=installation#behind-a-reverse-proxy), or all clients share one count.
 
-`RECUPERO_UI_AUTH=none` turns the login off. Use it only behind something that already checks who may enter, such as a reverse proxy with its own login. The allowed hosts still apply and are then the only thing that stops a foreign web page from driving the UI.
+`RECUPERO_WEB_AUTH=none` turns the login off. Use it only behind something that already checks who may enter, such as a reverse proxy with its own login. The allowed hosts still apply and are then the only thing that stops a foreign web page from driving the UI.
 
 ## Allowed hosts
 
 The UI answers only requests whose `Host` header is on its list of allowed hosts; any other host gets `421 Misdirected Request`. Only `GET /healthz` answers to every host. This guards against DNS rebinding: a foreign web page whose name resolves to the UI's address must not drive the UI, for example to point an account at its own server.
 
 - **Default:** `localhost`, `127.0.0.1` and `[::1]`, each with the port of `--addr` (`8082`). Open the UI as `http://localhost:8082`.
-- **Your own list:** `RECUPERO_UI_ALLOWED_HOSTS` (`--allowed-hosts`), comma-separated, replaces the default. An entry is a name or IP address, with or without a port: `ui.example.org` allows it on any port, `192.168.1.20:8082` only on that port. List the names you type in the browser's address bar; when the port is mapped to another one (`9000:8082`), list the port the browser uses (`localhost:9000`).
+- **Your own list:** `RECUPERO_WEB_ALLOWED_HOSTS` (`--allowed-hosts`), comma-separated, replaces the default. An entry is a name or IP address, with or without a port: `ui.example.org` allows it on any port, `192.168.1.20:8082` only on that port. List the names you type in the browser's address bar; when the port is mapped to another one (`9000:8082`), list the port the browser uses (`localhost:9000`).
 
 See [Behind a reverse proxy](?page=installation#behind-a-reverse-proxy) for the proxy's name and `Host` header.
 
@@ -91,25 +91,25 @@ See [Behind a reverse proxy](?page=installation#behind-a-reverse-proxy) for the 
 ## Command line
 
 ```text
-recupero-ui serve         Serve the configuration UI (the default command of the image)
-recupero-ui healthcheck   Ask a running UI whether it is healthy
-recupero-ui --version
+recupero-web serve         Serve the configuration UI (the default command of the image)
+recupero-web healthcheck   Ask a running UI whether it is healthy
+recupero-web --version
 ```
 
-Options of `recupero-ui serve`; each can also be set with an environment variable:
+Options of `recupero-web serve`; each can also be set with an environment variable:
 
 | Option | Environment variable | Default | Purpose |
 | :--- | :--- | :--- | :--- |
-| `--addr` | `RECUPERO_UI_ADDR` | `127.0.0.1:8082` (image: `0.0.0.0:8082`) | Address to serve the UI on |
+| `--addr` | `RECUPERO_WEB_ADDR` | `127.0.0.1:8082` (image: `0.0.0.0:8082`) | Address to serve the UI on |
 | `--config-dir` | `RECUPERO_CONFIG_DIR` | `/config` | Directory with `instance.json` and its backups; must be writable |
-| `--state-dir` | `RECUPERO_UI_STATE_DIR` | `/state` | The UI's own state, such as the generated login |
-| `--site-dir` | `RECUPERO_UI_SITE_DIR` | `/site` | The pages, scripts and styles; part of the image |
+| `--state-dir` | `RECUPERO_WEB_STATE_DIR` | `/state` | The UI's own state, such as the generated login |
+| `--site-dir` | `RECUPERO_WEB_SITE_DIR` | `/site` | The pages, scripts and styles; part of the image |
 | `--worker-url` | `RECUPERO_WORKER_URL` | `http://127.0.0.1:8081` | The worker's internal API |
-| `--auth` | `RECUPERO_UI_AUTH` | `totp` | `totp` (token and TOTP code) or `none` |
-| `--token-file` | `RECUPERO_UI_TOKEN_FILE` | none (generated) | File with the login token |
-| `--totp-file` | `RECUPERO_UI_TOTP_FILE` | none (generated) | File with the TOTP secret in base32 |
-| `--secure-cookie` | `RECUPERO_UI_SECURE_COOKIE` | off | Mark the session cookie `Secure`; set it when served over HTTPS |
-| `--allowed-hosts` | `RECUPERO_UI_ALLOWED_HOSTS` | `localhost`, `127.0.0.1`, `[::1]` with the port of `--addr` | Hosts to answer to, comma-separated |
-| `--trusted-proxy` | `RECUPERO_UI_TRUSTED_PROXIES` | none | Reverse proxies (addresses or networks, comma-separated) whose `X-Forwarded-For` names the client |
+| `--auth` | `RECUPERO_WEB_AUTH` | `totp` | `totp` (token and TOTP code) or `none` |
+| `--token-file` | `RECUPERO_WEB_TOKEN_FILE` | none (generated) | File with the login token |
+| `--totp-file` | `RECUPERO_WEB_TOTP_FILE` | none (generated) | File with the TOTP secret in base32 |
+| `--secure-cookie` | `RECUPERO_WEB_SECURE_COOKIE` | off | Mark the session cookie `Secure`; set it when served over HTTPS |
+| `--allowed-hosts` | `RECUPERO_WEB_ALLOWED_HOSTS` | `localhost`, `127.0.0.1`, `[::1]` with the port of `--addr` | Hosts to answer to, comma-separated |
+| `--trusted-proxy` | `RECUPERO_WEB_TRUSTED_PROXIES` | none | Reverse proxies (addresses or networks, comma-separated) whose `X-Forwarded-For` names the client |
 
-`recupero-ui healthcheck` accepts `--addr` as well. The image runs it every 30 seconds.
+`recupero-web healthcheck` accepts `--addr` as well. The image runs it every 30 seconds.
