@@ -682,7 +682,10 @@ What you do with a block in your calendar app:
 - **Move or edit it** (time, title, a note, location, status, colour): the hash no longer matches, and the block stays as you left it, for good. Only deleting it lets Recupero plan that time anew. A block that has the marker but no hash counts as edited.
 - **Lengthen it**: the task gets that much more time. Its other blocks keep their length, and the blocks after it move later, those within `freeze_minutes` too.
 - **Delete or cancel it** (`STATUS:CANCELLED`): the to-do is planned again at once, but not into that time.
+- **Delete a block that has passed**: a past block counts as time spent on its to-do. Deleted, it no longer does, and the to-do gets that time again in a new slot. This is how you reschedule work you could not do, for example when you entered an event over blocks afterwards because you were busy then. Recupero sees this for past blocks of the last 7 days: it reads the calendars back to the earliest past block it keeps, at most that far.
 - **Remove the marker**: the block becomes an ordinary event.
+
+To reset a to-do whose planned blocks were not used for it, the worker deletes all its blocks that have begun on request (`POST /v1/tasks/<uid>/reset`, however old they are), and a single block with `DELETE /v1/blocks/<uid>`; see [the internal API](?page=operation#internal-api). It deletes only blocks that still have the `ETag` it knows, and nothing with `dry_run`.
 
 A to-do, subtask or checklist item is marked done in the task app only. Once it is done, or the to-do is deleted, its future blocks are deleted. Its past blocks stay, unless `delete_past_blocks` is on; it applies to done to-dos and items, not to deleted ones.
 

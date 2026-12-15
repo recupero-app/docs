@@ -191,6 +191,8 @@ The worker serves a small HTTP API for the configuration UI on `--api-addr`. Nev
 | `POST /v1/caldav-test` | A [connection test](?page=ui#connection-test) of a saved account, or of a new one with a password typed once |
 | `POST /v1/preview` | A [preview](?page=ui#preview) with an unsaved configuration; writes nothing |
 | `DELETE /v1/preview/<id>` | Delete the temporary calendar of a preview |
+| `POST /v1/tasks/<uid>/reset` | Reset an open to-do: delete its blocks that have begun, so it is planned anew in full |
+| `DELETE /v1/blocks/<uid>` | Reschedule a block: delete it from the target calendar, so its time is planned anew |
 
 Errors are answered with a 4xx or 5xx status and a JSON object with `error`. More than five connection tests within a minute get `429`; one preview runs at a time, others get `409`. Task titles leave the worker only here, from memory. The documents are described in [`crates/recupero-config/src/api.rs`](https://github.com/recupero-app/recupero/blob/main/crates/recupero-config/src/api.rs); the API may change with any release.
 
