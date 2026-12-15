@@ -38,7 +38,7 @@ jobs:
           cp "$lib/markdown-pages.js" "$lib/LICENSE" "$site/$lib/"
           mkdir -p "$site/$lib/assets"
           cp -r "$lib/assets/user-styles.css" "$lib/assets/user-scripts.js" \
-            "$lib/assets/docs.css" "$lib/assets/vendor" "$site/$lib/assets/"
+            "$lib/assets/docs.css" "$lib/assets/docs.js" "$lib/assets/vendor" "$site/$lib/assets/"
           find "$site" -type f | sort
 
       - name: Upload site

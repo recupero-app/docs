@@ -46,4 +46,4 @@ Changes are welcome as pull requests. Commit messages follow [Conventional Commi
 
 ## Licence
 
-The documentation is licensed under [Creative Commons Attribution 4.0 International](LICENSE) (CC BY 4.0). `assets/docs.js` is taken from markdown-pages.js and is licensed under the [MIT Licence](assets/docs.js.LICENSE).
+The documentation is licensed under [Creative Commons Attribution 4.0 International](LICENSE) (CC BY 4.0). markdown-pages.js in `lib/markdown-pages/` is licensed under its own MIT Licence.
