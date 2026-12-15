@@ -87,6 +87,8 @@ Only the worker reads the secrets, so it runs the connection test for the UI. So
 
 The preview plans with the edited configuration, saved or not, and writes nothing to your calendar. Its accounts must be the saved ones, unchanged; save new or changed accounts first. The UI draws the result as a calendar with the blocks' titles, the busy times and what became of each task. One preview runs at a time; another one gets `409`.
 
+The calendar shows a week at a time, or all days as a list. The first week starts today, as the worker reads no calendar before now; if only one or two days of the week are left, it takes the next week too. The other weeks start on the first day of the week of your browser's language. A week wider than the page scrolls sideways, with the hours staying in view; the button at its top right shows it enlarged over the whole window.
+
 Optionally (off by default), the worker also writes the planned blocks into a temporary calendar on the target calendar's server (`MKCALENDAR`), so that you can look at them in your calendar app. It is deleted when you discard the preview, or after 30 minutes at the latest. A server that cannot create calendars is reported as such.
 
 Task titles reach the UI only from the worker's memory; neither writes them to disk or to the log.
