@@ -371,7 +371,7 @@ The task is then placed into the earliest free time of its context:
 ### When a task is planned
 
 - **Horizon**: Recupero plans from now to the end of `horizon_days`, today included.
-- **Start**: a to-do's `DTSTART` is the earliest time it may be planned (an all-day start: the beginning of that day). A to-do that cannot be planned completely within the horizon is reported as deferred, not as a conflict, as long as it has no due date within the horizon. One whose start lies after the horizon is such a case.
+- **Start**: a to-do's `DTSTART` is the earliest time it may be planned (an all-day start: the beginning of that day). A to-do that cannot be planned completely within the horizon is reported as deferred, not as a conflict, as long as it has no due date within the horizon. One whose start lies after the horizon is such a case. Versions of the configuration UI after 0.1.0 list deferred to-dos on the status page, with the minutes already planned for those planned in part.
 - **Order**: overdue to-dos first, then by priority, then by due date. A higher priority goes first only if no due date breaks because of it.
 - **Freeze**: within `freeze_minutes` from now, no new block starts. Blocks that start in that time stay where they are, unless a busy event now covers them.
 - **Stability**: a block in the calendar stays where it is as long as it still fits. It is not pulled forward when earlier time becomes free. Only if keeping the blocks would make a due date fail that planning anew would meet does the whole plan move. A block you move or edit by hand stays where you put it for good. A block you delete keeps its task out of that time: the task is planned elsewhere at once, while other tasks may use the time.

@@ -12,7 +12,7 @@ The UI writes the configuration; the worker reads it. The UI never reads the sec
 
 | Page | What it does |
 | :--- | :--- |
-| Status | The worker's state: the active configuration, missing secret files, the last read of the task lists and calendars, and the current plan with its conflicts |
+| Status | The worker's state: the active configuration, missing secret files, the last read of the task lists and calendars, and the current plan with its conflicts. Versions after 0.1.0 also list the deferred tasks, partly planned or not planned at all |
 | Accounts | CalDAV accounts, with a [connection test](#connection-test) |
 | Task lists & calendars | Task sources and calendars with their roles. The path of each is picked from the calendars the account's connection test found (**Find the calendars of account …**); typing it still works, and a pasted URL on the account's server is turned into its path |
 | Contexts & working hours | Contexts, their hours per weekday and budgets |
