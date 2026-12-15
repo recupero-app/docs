@@ -52,9 +52,13 @@ A field that is **not set** follows your settings, and says what applies now. Du
 
 Nothing is written while you edit: **Not saved yet** shows under a to-do with changes. **Save** sends only the controls you changed, and the worker writes them into the to-do as described in [How the properties are written](?page=configuration#how-the-properties-are-written); **Undo changes** puts the fields back. If the to-do was changed elsewhere since the list was read, the save is refused instead of overwriting that change: **Reload** and change it again. A to-do whose server sends no `ETag` cannot be changed here.
 
-The browser sends the change to `recupero-web`, which passes it on to the worker (`GET /api/tasks`, `PUT /api/tasks/<uid>/controls`); only the worker talks to the CalDAV server, with the account's password, which never reaches the browser.
+The browser sends the change to `recupero-web`, which passes it on to the worker (`GET /api/tasks`, `PUT /api/tasks/<uid>/controls`, `DELETE /api/blocks/<uid>`, `POST /api/tasks/<uid>/reset`); only the worker talks to the CalDAV server, with the account's password, which never reaches the browser.
 
 The task area can be installed as an app (a PWA) from the browser's menu, or with **Add to Home Screen** on iPhone and iPad, and gets Recupero's icon. It keeps its pages for when there is no network and then opens with a note that it is offline; to-dos are read and saved only online, never later.
+
+### Rescheduling
+
+An open to-do also lists its **Blocks in the calendar**, each marked done, now or planned. **Reschedule** deletes one block from the calendar, so that its time is planned anew; for a past block, its time no longer counts as done. **Reset progress** deletes all blocks of the to-do that have begun, for when you did not use the planned time for it: none of it counts as done any more, and the to-do is planned anew in full. Both ask first, and both are refused with `dry_run` or when a block was changed in the calendar meanwhile (**Reload** and try again). Deleting a block in your calendar app does the same for blocks of the last 7 days; see [What you do with a block](?page=configuration#writing).
 
 ## Hints
 
