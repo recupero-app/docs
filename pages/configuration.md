@@ -599,7 +599,7 @@ For what iCalendar has standard fields for, Recupero uses those and sets no prop
 
 ### How the properties are written
 
-Recupero writes them into a to-do only when a change is saved through the worker's API (`PUT /v1/tasks/<uid>/controls`); the worker never changes a to-do on its own. The worker then:
+Recupero writes them into a to-do only when a change is saved through the worker's API (`PUT /v1/tasks/<uid>/controls`); the worker never changes a to-do on its own. The [task area](?page=ui#tasks) of `recupero-web` shows and saves them in the browser. The worker then:
 
 - reads the to-do fresh and writes it back only if it has not changed since you looked at it (`If-Match` with its `ETag`); otherwise the save is refused and you see the current state;
 - changes only the `X-RECUPERO-*` properties you changed and `LAST-MODIFIED`, and leaves every other line of the object as it was, properties of other apps included;
