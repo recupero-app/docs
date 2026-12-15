@@ -174,6 +174,7 @@ The worker keeps its own state in the data directory (`/data`):
 | :--- | :--- |
 | `plan.json` | The last plan: blocks and what became of each task, by UID, without titles |
 | `blocks.json` | Every block Recupero wrote to the target calendar, with its `ETag` and hash, so that it can tell what you changed |
+| `notifications.json` | What the [notifications](?page=configuration#notifications) have told, so that a restart repeats nothing; only with notifications on |
 
 Nothing else needs access to it. If it is lost, the worker takes its blocks back from the target calendar by their marker.
 
@@ -201,7 +202,7 @@ Back up:
 | :--- | :--- |
 | `./config` | `instance.json` and the UI's backups of it (`instance.json.<UTC time>.backup`) |
 | `./secrets` | The secret files; keep the backup as protected as the files |
-| The `data` volume | `plan.json` and `blocks.json` |
+| The `data` volume | `plan.json`, `blocks.json` and `notifications.json` |
 | The `web-state` volume | The UI's generated login (`login.json`) and the last used TOTP step |
 
 The `status` and `api-key` volumes need no backup; the worker writes them anew, and the UI reads a new key by itself. Your tasks and events stay on your CalDAV server.

@@ -19,6 +19,7 @@ The UI writes the configuration; the worker reads it. The UI never reads the sec
 | Planning | Planning settings and rhythms |
 | Travel time | Travel time and places |
 | Category rules | Rules per category of to-do |
+| Notifications | Push notifications through ntfy: server, topic, token file and which events notify |
 | Sync & writing | How often the worker checks for changes, and how it writes to the calendar |
 | Preview | The plan with the edited configuration, see [Preview](#preview) |
 | JSON | The whole file as JSON |
