@@ -6,7 +6,7 @@ The UI writes the configuration; the worker reads it. The UI never reads the sec
 
 ## Configuration and tasks
 
-`recupero-web` has two areas behind one login: the configuration pages on this page, and the area for fine-tuning single tasks under `/pwa/` (a placeholder page for now). After the login a visit starts in the task area, or on the configuration pages as long as no CalDAV account is saved. *Tasks* in the sidebar and *Settings* in the task area switch between the two.
+`recupero-web` has two areas behind one login: the configuration pages on this page, and the [task area](#tasks) under `/pwa/` for fine-tuning single to-dos. After the login a visit starts in the task area, or on the configuration pages as long as no CalDAV account is saved. *Tasks* in the sidebar and *Settings* in the task area switch between the two.
 
 ## Pages
 
@@ -28,6 +28,32 @@ The UI writes the configuration; the worker reads it. The UI never reads the sec
 The fields follow [Configuration](?page=configuration). Changes on several pages are kept as a draft in the browser until you save them. A form's **Apply** button changes the draft only; `instance.json` changes, and the worker sees the change, only with **Save to instance.json** in the bar at the top, which stays visible while there are unsaved changes.
 
 Fields for categories, on **Contexts & working hours** and **Category rules**, offer an A–Z list of the categories that to-dos and events on the CalDAV server already use; typing a name by hand still works. A category kept only in a calendar app's own settings appears in the list once an item uses it.
+
+## Tasks
+
+The task area lists your open to-dos as the worker last read them, the soonest due first. **Filter** narrows the list by title, category or task list; **Reload** reads it again. A to-do opens to show its due date, start, priority, estimate, categories and task list (read only: change them in your task app), what is set, and warnings about controls that have no say, such as an unknown context.
+
+Below that are Recupero's controls of the to-do, the `X-RECUPERO-*` properties described in [Fine-tuning a single task](?page=configuration#fine-tuning-a-single-task):
+
+| Field | Property |
+| :--- | :--- |
+| Planning | `X-RECUPERO-EXCLUDE`: **Do not plan this to-do** or **Plan this to-do** |
+| Context | `X-RECUPERO-CONTEXT`, from the contexts of the saved configuration |
+| Splitting | `X-RECUPERO-SPLIT`: **May be split** or **Never split** |
+| Shortest part | `X-RECUPERO-MIN-PART` |
+| Longest block | `X-RECUPERO-MAX-PART` |
+| Rhythm | `X-RECUPERO-RHYTHM`, from the rhythms of the saved configuration, or **No rhythm** |
+| Travel time each way | `X-RECUPERO-TRAVEL-TIME` |
+| Only on this day | `X-RECUPERO-DAY` |
+| Time of day | `X-RECUPERO-WINDOW`, from and to |
+
+A field that is **not set** follows your settings, and says what applies now. Durations are shown as `1 h 30 min`; type them like that, as `90` (minutes), `1:30` or in the iCalendar form the worker stores, such as `PT1H30M`. They are whole minutes, up to 24 hours.
+
+Nothing is written while you edit: **Not saved yet** shows under a to-do with changes. **Save** sends only the controls you changed, and the worker writes them into the to-do as described in [How the properties are written](?page=configuration#how-the-properties-are-written); **Undo changes** puts the fields back. If the to-do was changed elsewhere since the list was read, the save is refused instead of overwriting that change: **Reload** and change it again. A to-do whose server sends no `ETag` cannot be changed here.
+
+The browser sends the change to `recupero-web`, which passes it on to the worker (`GET /api/tasks`, `PUT /api/tasks/<uid>/controls`); only the worker talks to the CalDAV server, with the account's password, which never reaches the browser.
+
+The task area can be installed as an app (a PWA) from the browser's menu. It keeps its pages for when there is no network and then opens with a note that it is offline; to-dos are read and saved only online, never later.
 
 ## Hints
 
