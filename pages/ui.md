@@ -31,7 +31,7 @@ Fields for categories, on **Contexts & working hours** and **Category rules**, o
 
 ## Tasks
 
-The task area lists your open to-dos as the worker last read them, the soonest due first. **Filter** narrows the list by title, category or task list; **Reload** reads it again. A to-do opens to show its due date, start, priority, estimate, categories and task list (read only: change them in your task app), what is set, and warnings about controls that have no say, such as an unknown context.
+The task area lists your open to-dos as the worker last read them, the soonest due first. Subtasks (to-dos with a parent, `RELATED-TO`) stand indented below their to-do. **Filter** narrows the list by title, category or task list; a matching subtask is shown with the to-dos above it, which are dimmed if they do not match themselves. **Reload** reads the list again. A to-do opens to show its due date, start, priority, estimate, categories and task list (read only: change them in your task app), what is set, and warnings about controls that have no say, such as an unknown context.
 
 Below that are Recupero's controls of the to-do, the `X-RECUPERO-*` properties described in [Fine-tuning a single task](?page=configuration#fine-tuning-a-single-task):
 
@@ -53,7 +53,7 @@ Nothing is written while you edit: **Not saved yet** shows under a to-do with ch
 
 The browser sends the change to `recupero-web`, which passes it on to the worker (`GET /api/tasks`, `PUT /api/tasks/<uid>/controls`); only the worker talks to the CalDAV server, with the account's password, which never reaches the browser.
 
-The task area can be installed as an app (a PWA) from the browser's menu. It keeps its pages for when there is no network and then opens with a note that it is offline; to-dos are read and saved only online, never later.
+The task area can be installed as an app (a PWA) from the browser's menu, or with **Add to Home Screen** on iPhone and iPad, and gets Recupero's icon. It keeps its pages for when there is no network and then opens with a note that it is offline; to-dos are read and saved only online, never later.
 
 ## Hints
 
