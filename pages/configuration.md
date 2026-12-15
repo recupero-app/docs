@@ -101,6 +101,7 @@ Only `schema_version` and `timezone` are required. Every other setting has a def
 | `sync` | no | How often the worker checks the servers for changes |
 | `planning` | no | How tasks are planned into free time |
 | `writing` | no | How the plan is written to the target calendar |
+| `notifications` | no | Push notifications through ntfy, see [Notifications](#notifications); `schema_version` 4 |
 
 Unknown fields are rejected everywhere, including a `$schema` entry. This catches typing errors early.
 
@@ -575,6 +576,47 @@ To have long tasks worked in one-hour pieces as well, use a rhythm instead. It c
 
 Name it with `"rhythm": "hourly"` in a context or a category rule. A task of two and a half hours then gets two blocks of an hour and one of half an hour, at least ten minutes apart.
 
+## Notifications
+
+The worker can send push notifications through an [ntfy](https://ntfy.sh) server, your own or a public one, to the ntfy app on your phone or desktop. They are off unless `notifications.ntfy.enabled` is `true`. This needs `schema_version` 4, which is not part of a release yet.
+
+```json
+"notifications": {
+  "ntfy": {
+    "enabled": true,
+    "url": "http://ntfy:80",
+    "topic": "recupero",
+    "token": { "secret_file": "ntfy-token" },
+    "events": { "deferred": true, "block_soon": true, "block_soon_minutes": 10 }
+  }
+}
+```
+
+| Field | Default | Description |
+| :--- | :--- | :--- |
+| `enabled` | `false` | Send notifications |
+| `url` | required | Base URL of the ntfy server, `http://` or `https://`, without user name, query or `#` |
+| `topic` | required | Topic to publish to: 1 to 64 characters from `A-Z`, `a-z`, `0-9`, `_` and `-` |
+| `token` | none | A [secret file](#secrets) with an access token, sent as `Authorization: Bearer` |
+| `priority` | `default` | `min`, `low`, `default`, `high` or `urgent`; errors are sent one level higher |
+| `include_titles` | `true` | Put the titles of to-dos and blocks into the messages. `false`: a message only says what happened and how often |
+| `events` | see below | Which events notify |
+
+| Event | Default | Notifies when |
+| :--- | :--- | :--- |
+| `no_time` | `true` | A to-do finds no time before its due date ([conflict](#conflicts) `no_time`) |
+| `late` | `true` | A to-do is planned to end after its due date (`late`) |
+| `deferred` | `false` | A to-do without a due date finds no time within the planning horizon |
+| `other_conflicts` | `false` | Any other [conflict](#conflicts): `pinned_overlap`, `write_conflict`, `travel_overlap` |
+| `errors` | `true` | Reading the task lists or calendars fails twice in a row, or writing the blocks fails; and again when it works |
+| `block_soon` | `false` | A block, or travel to it, starts within `block_soon_minutes` (1 to 120, default 5) |
+
+Each event is told once, when it starts, not on every planning run. New events of one kind are sent as one message, with up to five titles. A conflict that goes away and comes back is told again. The worker keeps what it has told in `notifications.json` in the data directory, so a restart does not repeat it. Switching an event on does not tell what is already there; switching notifications on does.
+
+Messages are sent in the background: a slow or unreachable ntfy server never holds up planning. A message that fails is logged and dropped, not sent again. Only the worker talks to ntfy; recupero-web does not.
+
+Anyone who knows a topic on a public server can read it. Pick a topic that is hard to guess, or use your own server with an access token.
+
 ## Fine-tuning a single task
 
 The planning settings apply to every to-do of a category, a task list or a context. A single to-do can be planned differently with `X-RECUPERO-*` properties on its `VTODO`. A property beats the category rule, the context and the defaults; one that is not set leaves them in charge.
@@ -654,7 +696,9 @@ The configuration never contains passwords. It names a file in the secrets direc
 
 The name must be a plain file name: letters, digits, `.`, `_` and `-`, not starting with a dot, no paths. The file holds the secret; one trailing line break is ignored. With Docker Compose, put the file into the `./secrets` directory, which is mounted as a whole, see [Installation](?page=installation#directories-and-secrets).
 
-When the worker loads a configuration, it reports every secret file it cannot find in [`status.json`](?page=operation#statusjson) (`config.missing_secrets`, by name) and logs how many are missing. The configuration is loaded anyway.
+The access token of [notifications](#notifications) is a secret file too: `"token": { "secret_file": "ntfy-token" }`.
+
+When the worker loads a configuration, it reports every secret file it cannot find in [`status.json`](?page=operation#statusjson) (`config.missing_secrets`, by name) and logs how many are missing. The ntfy token counts only while notifications are on. The configuration is loaded anyway.
 
 ## Changing the configuration
 
@@ -675,6 +719,7 @@ The result is visible in the log and in [`status.json`](?page=operation#statusjs
 | `1` | The first version |
 | `2` | Rhythms (`planning.rhythms`, `rhythm` in contexts and category rules) and `writing.delete_past_blocks` |
 | `3` | Travel time (`planning.travel`); the version of release 0.1.0 |
+| `4` | Push notifications (`notifications`); not released yet, in `edge` builds |
 
 Released versions are frozen: once a version is part of a release, its format does not change. Both schemas reject unknown keys, so any change, even a new optional setting, comes with the next version. The code repository keeps a copy of the schema of every released version in [`schema/released/`](https://github.com/recupero-app/recupero/tree/main/schema/released) (`instance-v3.schema.json` for 0.1.0).
 
