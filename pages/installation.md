@@ -160,7 +160,6 @@ The UI is published on the host's loopback interface only. To reach it from else
 | Variable | Set it to |
 | :--- | :--- |
 | `RECUPERO_WEB_ALLOWED_HOSTS` | The public name the browser uses, for example `ui.example.org`. The list replaces the default (`localhost`, `127.0.0.1` and `[::1]` with port `8082`). |
-| `RECUPERO_WEB_SECURE_COOKIE` | `"true"`, so that the session cookie is sent over HTTPS only. |
 | `RECUPERO_WEB_TRUSTED_PROXIES` | The address or network the proxy connects from, for example `172.16.0.0/12`. |
 
 ```yaml
@@ -168,13 +167,13 @@ The UI is published on the host's loopback interface only. To reach it from else
     environment:
       RECUPERO_WORKER_URL: http://worker:8081
       RECUPERO_WEB_ALLOWED_HOSTS: ui.example.org
-      RECUPERO_WEB_SECURE_COOKIE: "true"
       RECUPERO_WEB_TRUSTED_PROXIES: 172.16.0.0/12
 ```
 
 - **Allowed hosts.** The UI answers only requests whose `Host` header is on the list; any other host gets `421 Misdirected Request`. It accepts a change only if the request's `Origin` is an allowed host too, and refuses everything else with `403`. This guards against DNS rebinding. An entry without a port, such as `ui.example.org`, allows any port.
 - **Host header.** Let the proxy pass the browser's `Host` on. nginx needs `proxy_set_header Host $host;`; Caddy and Traefik do so by default. If your proxy rewrites `Host` to the upstream address, list that address as well, for example `ui.example.org,recupero-web:8082`.
 - **Trusted proxies.** Failed logins are counted per client. Behind a proxy, every request comes from the proxy's address, so all clients would share one count. With `RECUPERO_WEB_TRUSTED_PROXIES` (or `--trusted-proxy`), the UI reads the client from `X-Forwarded-For`, but only on requests that come from one of these addresses. Set it only to your proxy, never to a network that untrusted clients share.
+- **Secure cookie.** The UI itself serves plain HTTP. It marks the session cookie `Secure` (sent over HTTPS only) on every request that a trusted proxy marks with `X-Forwarded-Proto: https`; a request directly to the UI's port gets a cookie without it. So the same UI works over HTTPS through the proxy and over plain HTTP on its own port. The header counts only from the trusted proxies; from any other peer the UI ignores it. If the header holds a list, the first entry counts. Let the proxy set the header: nginx needs `proxy_set_header X-Forwarded-Proto $scheme;`; Caddy and Traefik set it by default. In a chain of proxies, the last one must pass on the scheme the browser used instead of its own (Traefik does that only for the addresses in `forwardedHeaders.trustedIPs` of its entry point). `RECUPERO_WEB_SECURE_COOKIE` overrides this, see [Configuration UI](?page=ui#command-line).
 
 nginx:
 
@@ -188,6 +187,7 @@ server {
         proxy_pass http://127.0.0.1:8082;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 }
 ```

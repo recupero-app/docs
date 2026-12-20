@@ -101,7 +101,7 @@ What this does not cover: whoever can save the configuration can point an accoun
 
 ## Login
 
-The UI asks for a token and a TOTP code from an authenticator app (RFC 6238: SHA-1, 30 seconds, six digits). Then it sets a session cookie (`HttpOnly`, `SameSite=Strict`, and `Secure` with `RECUPERO_WEB_SECURE_COOKIE`) that is valid for 12 hours.
+The UI asks for a token and a TOTP code from an authenticator app (RFC 6238: SHA-1, 30 seconds, six digits). Then it sets a session cookie (`HttpOnly`, `SameSite=Strict`) that is valid for 12 hours. The cookie is `Secure` when the request came over HTTPS through a trusted proxy, see [Behind a reverse proxy](?page=installation#behind-a-reverse-proxy) and `RECUPERO_WEB_SECURE_COOKIE` below.
 
 - **Generated:** without files, the UI makes a token and a TOTP secret at its first start, prints them once to its log (`docker compose logs web`) and keeps them in its state directory as `/state/login.json`, the token only as a hash. To start over, delete that file (or the `web-state` volume) and restart the UI.
 - **As files:** `RECUPERO_WEB_TOKEN_FILE` holds the token, `RECUPERO_WEB_TOTP_FILE` the TOTP secret in base32. Either one that is not given is generated.
@@ -146,8 +146,8 @@ Options of `recupero-web serve`; each can also be set with an environment variab
 | `--auth` | `RECUPERO_WEB_AUTH` | `totp` | `totp` (token and TOTP code) or `none` |
 | `--token-file` | `RECUPERO_WEB_TOKEN_FILE` | none (generated) | File with the login token |
 | `--totp-file` | `RECUPERO_WEB_TOTP_FILE` | none (generated) | File with the TOTP secret in base32 |
-| `--secure-cookie` | `RECUPERO_WEB_SECURE_COOKIE` | off | Mark the session cookie `Secure`; set it when served over HTTPS |
+| `--secure-cookie` | `RECUPERO_WEB_SECURE_COOKIE` | `auto` | When to mark the session cookie `Secure`: `auto` on requests that a trusted proxy marks with `X-Forwarded-Proto: https`; `true` always (`--secure-cookie` alone means this); `false` never. `yes`/`no`, `on`/`off` and `1`/`0` work as well; an empty value counts as unset |
 | `--allowed-hosts` | `RECUPERO_WEB_ALLOWED_HOSTS` | `localhost`, `127.0.0.1`, `[::1]` with the port of `--addr` | Hosts to answer to, comma-separated |
-| `--trusted-proxy` | `RECUPERO_WEB_TRUSTED_PROXIES` | none | Reverse proxies (addresses or networks, comma-separated) whose `X-Forwarded-For` names the client |
+| `--trusted-proxy` | `RECUPERO_WEB_TRUSTED_PROXIES` | none | Reverse proxies (addresses or networks, comma-separated) whose `X-Forwarded-For` names the client and whose `X-Forwarded-Proto` counts for `--secure-cookie=auto` |
 
 `recupero-web healthcheck` accepts `--addr` as well. The image runs it every 30 seconds.
