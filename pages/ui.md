@@ -32,7 +32,7 @@ Fields for categories, on **Contexts & working hours** and **Category rules**, o
 
 ## Tasks
 
-The task area lists your open to-dos as the worker last read them, the soonest due first. Subtasks (to-dos with a parent, `RELATED-TO`) stand indented below their to-do. **Filter** narrows the list by title, category or task list; a matching subtask is shown with the to-dos above it, which are dimmed if they do not match themselves. **Reload** reads the list again. A to-do opens to show its due date, start, priority, estimate, categories and task list (read only: change them in your task app), what is set, and warnings about controls that have no say, such as an unknown context.
+The task area lists your open to-dos as the worker last read them, the soonest due first. Subtasks (to-dos with a parent, `RELATED-TO`) stand indented below their to-do. **Filter** narrows the list by title, category or task list; a matching subtask is shown with the to-dos above it, which are dimmed if they do not match themselves. **Reload** reads the list again. Next to a to-do's title, one tag names each of Recupero's controls that is set for it, such as `context: work`, `never split`, `longest block: 1 h` or `time of day: 09:00–12:00`; a to-do without any has no tags. A to-do opens to show its due date, start, priority, estimate, categories and task list (read only: change them in your task app), and warnings about controls that have no say, such as an unknown context.
 
 Below that are Recupero's controls of the to-do, the `X-RECUPERO-*` properties described in [Fine-tuning a single task](?page=configuration#fine-tuning-a-single-task):
 
