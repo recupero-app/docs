@@ -58,7 +58,7 @@ The task area can be installed as an app (a PWA) from the browser's menu, or wit
 
 ### Rescheduling
 
-An open to-do also lists its **Blocks in the calendar**, each marked done, now or planned. **Reschedule** deletes one block from the calendar, so that its time is planned anew; for a past block, its time no longer counts as done. **Reset progress** deletes all blocks of the to-do that have begun, for when you did not use the planned time for it: none of it counts as done any more, and the to-do is planned anew in full. Both ask first, and both are refused with `dry_run` or when a block was changed in the calendar meanwhile (**Reload** and try again). Deleting a block in your calendar app does the same for blocks of the last 7 days; see [What you do with a block](?page=configuration#writing).
+An open to-do also lists its **Blocks in the calendar**, each marked done, now or planned. **Reschedule** deletes one block from the calendar, so that its time is planned anew; for a past block, its time no longer counts as done. **Reset progress** deletes all blocks of the to-do that have begun, for when you did not use the planned time for it: none of it counts as done any more, and the to-do is planned anew in full. Both ask first, and both are refused with `dry_run` or when a block was changed in the calendar meanwhile (**Reload** and try again). Deleting a block in your calendar app does the same for blocks of the last 7 days; see [What you do with a block](?page=configuration#writing). A to-do planned anew may take time planned for to-dos of a lower priority; see [When a task is planned](?page=configuration#when-a-task-is-planned).
 
 ## Hints
 
