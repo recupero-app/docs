@@ -12,8 +12,7 @@ updates:
         patterns:
           - "*"
 
-  # markdown-pages.js in lib/markdown-pages. After an update, compare
-  # assets/docs.js with lib/markdown-pages/assets/docs.js.
+  # markdown-pages.js in lib/markdown-pages
   - package-ecosystem: gitsubmodule
     directory: /
     schedule:
