@@ -32,13 +32,14 @@ Fields for categories, on **Contexts & working hours** and **Category rules**, o
 
 ## Tasks
 
-The task area lists your open to-dos as the worker last read them, the soonest due first. Subtasks (to-dos with a parent, `RELATED-TO`) stand indented below their to-do. **Filter** narrows the list by title, category or task list; a matching subtask is shown with the to-dos above it, which are dimmed if they do not match themselves. **Reload** reads the list again. Next to a to-do's title, one tag names each of Recupero's controls that is set for it, such as `context: work`, `never split`, `longest block: 1 h` or `time of day: 09:00–12:00`; a to-do without any has no tags. A to-do opens to show its due date, start, priority, estimate, categories and task list (read only: change them in your task app), and warnings about controls that have no say, such as an unknown context.
+The task area lists your open to-dos as the worker last read them, the soonest due first. Subtasks (to-dos with a parent, `RELATED-TO`) stand indented below their to-do. **Filter** narrows the list by title, category or task list; a matching subtask is shown with the to-dos above it, which are dimmed if they do not match themselves. **Reload** reads the list again. Next to a to-do's title, one tag names each of Recupero's controls that is set for it, such as `estimate: 1 h 30 min`, `context: work`, `never split`, `longest block: 1 h` or `time of day: 09:00–12:00`; a to-do without any has no tags. A to-do opens to show its due date, start, priority, the estimate from your task app, categories and task list (read only: change them in your task app), and warnings about controls that have no say, such as an unknown context.
 
 Below that are Recupero's controls of the to-do, the `X-RECUPERO-*` properties described in [Fine-tuning a single task](?page=configuration#fine-tuning-a-single-task):
 
 | Field | Property |
 | :--- | :--- |
 | Planning | `X-RECUPERO-EXCLUDE`: **Do not plan this to-do** or **Plan this to-do** |
+| Estimate | `X-RECUPERO-ESTIMATE` |
 | Context | `X-RECUPERO-CONTEXT`, from the contexts of the saved configuration |
 | Splitting | `X-RECUPERO-SPLIT`: **May be split** or **Never split** |
 | Shortest part | `X-RECUPERO-MIN-PART` |
@@ -48,7 +49,9 @@ Below that are Recupero's controls of the to-do, the `X-RECUPERO-*` properties d
 | Only on this day | `X-RECUPERO-DAY` |
 | Time of day | `X-RECUPERO-WINDOW`, from and to |
 
-A field that is **not set** follows your settings, and says what applies now. Durations are shown as `1 h 30 min`; type them like that, as `90` (minutes), `1:30` or in the iCalendar form the worker stores, such as `PT1H30M`. They are whole minutes, up to 24 hours.
+A field that is **not set** follows your settings, and says what applies now. Durations are shown as `1 h 30 min`; type them like that, as `90` (minutes), `1:30` or in the iCalendar form the worker stores, such as `PT1H30M`. They are whole minutes, up to 24 hours; an estimate up to 7 days.
+
+**Estimate** is for task apps without an estimate field, or to plan a to-do with another duration than the one its task app has. Under it, **Applies now** shows the estimate the worker plans with and where it comes from: set here, from `X-ESTIMATED-DURATION` or `DURATION` of the task app, from its category, or the default. It is the whole estimate; time already done is taken off when planning. Empty the field and **Save** to remove `X-RECUPERO-ESTIMATE`; the estimate of the task app is never changed.
 
 Nothing is written while you edit: **Not saved yet** shows under a to-do with changes. **Save** sends only the controls you changed, and the worker writes them into the to-do as described in [How the properties are written](?page=configuration#how-the-properties-are-written); **Undo changes** puts the fields back. If the to-do was changed elsewhere since the list was read, the save is refused instead of overwriting that change: **Reload** and change it again. A to-do whose server sends no `ETag` cannot be changed here.
 
