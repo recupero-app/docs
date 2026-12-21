@@ -210,7 +210,7 @@ A changed `instance.json` is read at once, see [Changing the configuration](#cha
 | `rhythms` | none | Working rhythms such as the Pomodoro technique, see [Rhythms](#rhythms) |
 | `travel` | off | Travel time to and from places, see [Travel time](#travel-time) |
 
-A to-do's duration is its own estimate, else the `duration_minutes` of a matching category rule, else `default_duration_minutes`. What is already done is taken off: its `PERCENT-COMPLETE` or the time of its past blocks, whichever is more. An all-day due date means the end of that day.
+A to-do's duration is its own estimate (`X-RECUPERO-ESTIMATE`, else the one from its task app), else the `duration_minutes` of a matching category rule, else `default_duration_minutes`. What is already done is taken off: its `PERCENT-COMPLETE` or the time of its past blocks, whichever is more. An all-day due date means the end of that day.
 
 Blocks already in the calendar stay where they are as long as they still fit; a change moves only the blocks it affects. If keeping blocks would make a due date fail that planning anew would meet, the due date wins.
 
@@ -355,11 +355,11 @@ A context's budget is used by the busy time that counts toward it, by its own bl
 
 A to-do needs, in this order of precedence:
 
-1. its own estimate: `X-ESTIMATED-DURATION`, else `DURATION`;
+1. its own estimate: `X-RECUPERO-ESTIMATE` (set in the [task area](?page=ui#tasks)), else `X-ESTIMATED-DURATION`, else `DURATION` from the task app;
 2. else `duration_minutes` of the first [category rule](#category-rules) that matches one of its categories;
 3. else `default_duration_minutes`.
 
-Many task apps set no estimate (OpenTasks, for one), so for them the category rule or the default decides. Time already done is taken off, see [Planning](#planning).
+Many task apps set no estimate (OpenTasks, for one), so for them the category rule or the default decides, unless you set an estimate in the task area. Time already done is taken off, see [Planning](#planning).
 
 The task is then placed into the earliest free time of its context:
 
@@ -624,6 +624,7 @@ The planning settings apply to every to-do of a category, a task list or a conte
 | Property | Value | What it does |
 | :--- | :--- | :--- |
 | `X-RECUPERO-EXCLUDE` | `TRUE` or `FALSE` | `TRUE`: the to-do is not planned. Its future blocks go, as for a to-do that was deleted; blocks that have started or that you changed by hand stay. |
+| `X-RECUPERO-ESTIMATE` | duration, e.g. `PT1H30M` | How long the to-do takes, instead of `X-ESTIMATED-DURATION` or `DURATION` from the task app, a category rule or `default_duration_minutes`. Up to 7 days (`PT168H`). Time already done is still taken off. |
 | `X-RECUPERO-CONTEXT` | id of a context | Plans the to-do in that context, whatever its categories and task list say. |
 | `X-RECUPERO-SPLIT` | `TRUE` or `FALSE` | Whether the to-do may be spread over several blocks, instead of `split.enabled` or `split` of its category rule. |
 | `X-RECUPERO-MIN-PART` | duration, e.g. `PT30M` | Shortest part when it is split, instead of `split.min_part_minutes`. |
@@ -637,7 +638,7 @@ Durations are iCalendar durations: `PT` followed by hours (`H`) and minutes (`M`
 
 The rules between the settings stay: a rhythm beats splitting, and travel time makes a to-do one block per trip, without a rhythm. Checklist items follow the controls of their to-do; subtasks have their own.
 
-For what iCalendar has standard fields for, Recupero uses those and sets no property of its own: the estimate (`X-ESTIMATED-DURATION`), the earliest start (`DTSTART`), the due date (`DUE`) and the priority (`PRIORITY`). Change those in your task app.
+Recupero never writes the standard fields of iCalendar: the estimate (`X-ESTIMATED-DURATION`, `DURATION`), the earliest start (`DTSTART`), the due date (`DUE`) and the priority (`PRIORITY`). Change those in your task app. Only for the estimate is there a property of its own, `X-RECUPERO-ESTIMATE`, as many task apps have no field for it; when both are set, it wins.
 
 ### How the properties are written
 
