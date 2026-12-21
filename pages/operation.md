@@ -166,6 +166,93 @@ The worker serves `GET /healthz` on `--health-addr`. It answers `200 ok` as long
 
 The container image runs `recupero healthcheck` every 30 seconds, which asks the endpoint over the loopback interface. The port does not need to be published. The UI image has a health check of its own (`recupero-web healthcheck`).
 
+## Dashboard widget
+
+The configuration UI can give a short, read-only summary for dashboards such as [Homepage](https://gethomepage.dev) at `GET /api/widget`: the next block, today's blocks and hours, the open, deferred and overdue tasks, conflicts, and whether the worker needs attention.
+
+**It is off by default.** Turn it on with a token of its own:
+
+| Variable (option) | Value |
+| :--- | :--- |
+| `RECUPERO_WEB_WIDGET_TOKEN_FILE` (`--widget-token-file`) | A file with 32 to 256 visible ASCII characters, for example from `openssl rand -hex 32`. It is read for every request, so a new token works at once. |
+| `RECUPERO_WEB_WIDGET_TITLES` (`--widget-titles`) | `on` (default) or `off`. With `off` the summary names no task, for a dashboard that others can see. |
+
+- **Only this route.** A request needs `Authorization: Bearer <token>`. The token opens nothing else, and a login session does not open this route. Wrong tokens get `401` and are throttled per client like logins, on a count of their own, so a dashboard with an old token does not lock you out.
+- **Allowed hosts.** The dashboard must call the UI by an [allowed host](?page=installation#behind-a-reverse-proxy). In Compose, join Homepage to the `web` network and add `web:8082` to `RECUPERO_WEB_ALLOWED_HOSTS`, or call the UI through your reverse proxy.
+- **The worker** is asked for its status and plan on every request. If it cannot be reached, the answer is `502`.
+
+```yaml
+services:
+  web:
+    environment:
+      RECUPERO_WEB_ALLOWED_HOSTS: localhost:8082,127.0.0.1:8082,web:8082
+      RECUPERO_WEB_WIDGET_TOKEN_FILE: /run/secrets/recupero_widget_token
+    volumes:
+      - ./widget-token:/run/secrets/recupero_widget_token:ro
+```
+
+The answer, with times in RFC 3339 (UTC), durations in seconds and `null` while unknown:
+
+| Field | Content |
+| :--- | :--- |
+| `state` | `ok`; `attention` when the configuration, a secret, reading or writing has a problem (the [status page](?page=ui) tells which); `starting` while the worker has not reported yet |
+| `version` | The worker's version |
+| `updated_at`, `planned_at`, `last_sync_at` | When the worker last reported, planned, and read the task lists and calendars |
+| `next_block` | The block that runs now or starts next: `title`, `start`, `end` |
+| `today.block_count` | Blocks of today in the configuration's time zone, travel not counted |
+| `today.planned_seconds`, `today.remaining_seconds` | Their time today, and the part still ahead |
+| `today.blocks` | Every block of today by start, travel with `"travel": "to"` or `"back"` |
+| `open_tasks`, `scheduled_tasks`, `deferred_tasks`, `overdue_tasks`, `conflicts` | The counts of `status.json` |
+
+### Homepage
+
+Put the token into the Homepage container, for example as `HOMEPAGE_VAR_RECUPERO_TOKEN`, and use the `customapi` widget in `services.yaml`:
+
+```yaml
+- Planning:
+    - Recupero:
+        href: https://ui.example.org
+        siteMonitor: http://web:8082/healthz
+        widget:
+          type: customapi
+          url: http://web:8082/api/widget
+          refreshInterval: 60000
+          headers:
+            Authorization: Bearer {{HOMEPAGE_VAR_RECUPERO_TOKEN}}
+          mappings:
+            - field: next_block.start
+              label: Next block
+              format: relativeDate
+            - field: today.planned_seconds
+              label: Today
+              format: duration
+            - field: deferred_tasks
+              label: Deferred
+              format: number
+            - field: conflicts
+              label: Conflicts
+              format: number
+```
+
+Homepage asks the UI from its own server, so the token does not reach the browser. To list today's blocks instead, use `display: dynamic-list`:
+
+```yaml
+        widget:
+          type: customapi
+          url: http://web:8082/api/widget
+          refreshInterval: 60000
+          headers:
+            Authorization: Bearer {{HOMEPAGE_VAR_RECUPERO_TOKEN}}
+          display: dynamic-list
+          mappings:
+            items: today.blocks
+            name: title
+            label: start
+            format: date
+            timeStyle: short
+            limit: 5
+```
+
 ## Data directory
 
 The worker keeps its own state in the data directory (`/data`):
