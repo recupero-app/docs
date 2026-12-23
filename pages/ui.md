@@ -41,7 +41,7 @@ Below that are Recupero's controls of the to-do, the `X-RECUPERO-*` properties d
 | Planning | `X-RECUPERO-EXCLUDE`: **Do not plan this to-do** or **Plan this to-do** |
 | Estimate | `X-RECUPERO-ESTIMATE` |
 | Context | `X-RECUPERO-CONTEXT`, from the contexts of the saved configuration |
-| Splitting | `X-RECUPERO-SPLIT`: **May be split** or **Never split** |
+| Splitting | `X-RECUPERO-SPLIT`: **May be split**, **Always split** (blocks as long as the shortest part, see [Always split](?page=configuration#always-split)) or **Never split** |
 | Shortest part | `X-RECUPERO-MIN-PART` |
 | Longest block | `X-RECUPERO-MAX-PART` |
 | Rhythm | `X-RECUPERO-RHYTHM`, from the rhythms of the saved configuration, or **No rhythm** |

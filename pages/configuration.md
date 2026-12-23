@@ -260,7 +260,7 @@ A rhythm splits work into units with breaks in between, for example 25 minutes o
 
 Give `long_break_minutes` and `long_break_after` together or not at all.
 
-Each unit becomes a block of its own. The breaks stay free and count neither toward the task nor toward the daily budget. If what is left of a task after its last full unit is shorter than `min_block_minutes`, it joins the last unit. A rhythm takes precedence over `split`.
+Each unit becomes a block of its own. The breaks stay free and count neither toward the task nor toward the daily budget. If what is left of a task after its last full unit is shorter than `min_block_minutes`, it joins the last unit. A rhythm takes precedence over `split`, also for a to-do that is [always split](#always-split).
 
 ### Subtasks and checklists
 
@@ -366,6 +366,7 @@ The task is then placed into the earliest free time of its context:
 - A gap is the free time in a window, less `buffer_minutes` toward every busy time and every block. Gaps shorter than `min_block_minutes` are not used.
 - Blocks start on full five minutes.
 - With `split.enabled` (or `split` of its category rule), a task may be spread over several gaps, no part shorter than `split.min_part_minutes`. Without, it gets one block in a gap long enough for all of it, or none.
+- A single to-do can be [always split](#always-split) into blocks as long as its shortest part.
 - With a [rhythm](#rhythms), the task is cut into units of `work_minutes` with the rhythm's breaks in between, whatever `split` says. A category rule's `rhythm` wins over the context's. Versions of the configuration UI after 0.1.0 offer templates for common rhythms.
 
 ### When a task is planned
@@ -626,8 +627,8 @@ The planning settings apply to every to-do of a category, a task list or a conte
 | `X-RECUPERO-EXCLUDE` | `TRUE` or `FALSE` | `TRUE`: the to-do is not planned. Its future blocks go, as for a to-do that was deleted; blocks that have started or that you changed by hand stay. |
 | `X-RECUPERO-ESTIMATE` | duration, e.g. `PT1H30M` | How long the to-do takes, instead of `X-ESTIMATED-DURATION` or `DURATION` from the task app, a category rule or `default_duration_minutes`. Up to 7 days (`PT168H`). Time already done is still taken off. |
 | `X-RECUPERO-CONTEXT` | id of a context | Plans the to-do in that context, whatever its categories and task list say. |
-| `X-RECUPERO-SPLIT` | `TRUE` or `FALSE` | Whether the to-do may be spread over several blocks, instead of `split.enabled` or `split` of its category rule. |
-| `X-RECUPERO-MIN-PART` | duration, e.g. `PT30M` | Shortest part when it is split, instead of `split.min_part_minutes`. |
+| `X-RECUPERO-SPLIT` | `TRUE`, `FALSE` or `ALWAYS` | Whether the to-do may be spread over several blocks, instead of `split.enabled` or `split` of its category rule. `ALWAYS`: it is cut into blocks as long as its shortest part, see [Always split](#always-split). |
+| `X-RECUPERO-MIN-PART` | duration, e.g. `PT30M` | Shortest part when it is split, instead of `split.min_part_minutes`. With `X-RECUPERO-SPLIT:ALWAYS`, the length of the blocks. |
 | `X-RECUPERO-MAX-PART` | duration, e.g. `PT1H30M` | No block of it is longer. A longer to-do is split even if splitting is off. |
 | `X-RECUPERO-RHYTHM` | id of a rhythm, or `NONE` | Works the to-do in that rhythm, instead of the one of its category rule or context. `NONE`: no rhythm. |
 | `X-RECUPERO-TRAVEL-TIME` | duration, e.g. `PT20M` | Travel time each way for an errand, instead of `travel.places` and `travel.default_minutes`. `PT0M`: no travel time, although the to-do has a place. Needs `travel.enabled` and a place. |
@@ -639,6 +640,22 @@ Durations are iCalendar durations: `PT` followed by hours (`H`) and minutes (`M`
 The rules between the settings stay: a rhythm beats splitting, and travel time makes a to-do one block per trip, without a rhythm. Checklist items follow the controls of their to-do; subtasks have their own.
 
 Recupero never writes the standard fields of iCalendar: the estimate (`X-ESTIMATED-DURATION`, `DURATION`), the earliest start (`DTSTART`), the due date (`DUE`) and the priority (`PRIORITY`). Change those in your task app. Only for the estimate is there a property of its own, `X-RECUPERO-ESTIMATE`, as many task apps have no field for it; when both are set, it wins.
+
+### Always split
+
+`X-RECUPERO-SPLIT:TRUE` only allows splitting: a to-do still gets one block where there is room for all of it. With `ALWAYS` it is cut into blocks as long as its shortest part (`X-RECUPERO-MIN-PART`, else `split.min_part_minutes`), even in a gap long enough for all of it.
+
+| Estimate | Shortest part | Blocks |
+| :--- | :--- | :--- |
+| 3 h | 30 min | six of 30 min |
+| 1 h 40 min | 30 min | 30, 30 and 40 min: a shorter rest joins the last block |
+| 50 min | 30 min | one of 50 min: too short for two parts |
+
+The blocks may lie on the same day, with `buffer_minutes` between them.
+
+- `X-RECUPERO-MAX-PART` still caps every block. If the rest would make the last block longer than that, it becomes a block of its own, which may be shorter than the shortest part: 1 h 50 min with parts of 30 min and at most 45 min gives 30, 30, 30 and 20 min. If the longest block is below the shortest part, the blocks are as long as the longest block.
+- As with all splitting, checklist items stay one block each, a rhythm's units are the parts, and a to-do with travel time is one block per trip.
+- When you switch a to-do to `ALWAYS`, its future blocks of another length are planned anew. Blocks you changed by hand, blocks in the past and blocks within `freeze_minutes` stay as they are; what is left is cut around them.
 
 ### How the properties are written
 
