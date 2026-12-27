@@ -41,7 +41,7 @@ Each port can be changed and mapped freely; these defaults keep them apart.
 
 ## Log
 
-The worker logs to standard error: start-up with its directories, every configuration it loads with a summary of the changes, every rejected configuration with the reason, the number of missing secret files (their names are in `status.json`, not in the log), what it read from the task lists, what it wrote to the target calendar, and errors reading or writing. Task titles and secrets never appear in the log. It stops cleanly on `SIGINT` and `SIGTERM`.
+The worker logs to standard error: start-up with its directories, every configuration it loads with a summary of the changes, every rejected configuration with the reason, the number of missing secret files (their names are in `status.json`, not in the log), what it read from the task lists, what it wrote to the target calendar, and errors reading or writing. Task titles and secrets never appear in the log. It stops cleanly on `SIGINT` and `SIGTERM`, within eight seconds: if a server does not answer and the work under way has not ended by then, the worker logs that and exits anyway.
 
 ## status.json
 
@@ -263,7 +263,7 @@ The worker keeps its own state in the data directory (`/data`):
 | `blocks.json` | Every block Recupero wrote to the target calendar, with its `ETag` and hash, so that it can tell what you changed |
 | `notifications.json` | What the [notifications](?page=configuration#notifications) have told, so that a restart repeats nothing; only with notifications on |
 
-Nothing else needs access to it. If it is lost, the worker takes its blocks back from the target calendar by their marker.
+Nothing else needs access to it. If it is lost, the worker takes the blocks that have not ended back from the target calendar by their marker; see [`blocks.json` cannot be used](#blocksjson-cannot-be-used) for what is lost.
 
 ## Internal API
 
@@ -276,6 +276,9 @@ The worker serves a small HTTP API for the configuration UI on `--api-addr`. Nev
 | `GET /v1/status` | The same report as `status.json` |
 | `GET /v1/plan` | The current plan, with the titles of blocks, busy times and tasks |
 | `POST /v1/caldav-test` | A [connection test](?page=ui#connection-test) of a saved account, or of a new one with a password typed once |
+| `GET /v1/categories` | The categories that to-dos and events on the server use |
+| `GET /v1/tasks` | The open to-dos as last read, with their `X-RECUPERO-*` controls and blocks |
+| `PUT /v1/tasks/<uid>/controls` | Change the [controls of a to-do](?page=configuration#fine-tuning-a-single-task); refused if the to-do has changed meanwhile |
 | `POST /v1/preview` | A [preview](?page=ui#preview) with an unsaved configuration; writes nothing |
 | `DELETE /v1/preview/<id>` | Delete the temporary calendar of a preview |
 | `POST /v1/tasks/<uid>/reset` | Reset an open to-do: delete its blocks that have begun, so it is planned anew in full |
@@ -306,3 +309,27 @@ Replace the images or the binary and restart. Keep the worker and the UI at the 
 docker compose pull
 docker compose up -d
 ```
+
+With an older Compose setup, check these before you start the new images:
+
+- The worker and the UI share the volume `api-key`, which holds the key of the [internal API](#internal-api): read-write in the worker, read-only in the UI. Add it as the [example Compose file](?page=installation#docker-compose) does.
+- `RECUPERO_WEB_SECURE_COOKIE` takes `auto`, `true` or `false` (also `yes`/`no`, `on`/`off`, `1`/`0`). The UI does not start with any other value.
+- A login token given as a file needs at least 16 characters, a TOTP secret at least 16 bytes (26 base32 characters). The UI does not start with shorter ones.
+
+## Troubleshooting
+
+### `instance.json` cannot be read
+
+The log and the status page say `cannot read instance.json: …`, or `instance.json not found`. The worker keeps the last valid configuration (`config.state` is `invalid`); if it has none yet, as after a restart, it is idle (`missing`). Check that the file is in the directory of `--config-dir` and that the worker's user (`65532` in the container) may read the file and enter the directory. The worker tries again by itself.
+
+### Blocks are kept although their to-do is gone
+
+While a task list or a to-do cannot be read (a wrong path, a server that is down or fails on one item), Recupero does not take it for deleted: the blocks that may belong to it stay and count as busy time, and everything else is planned as usual. The log and `status.json` name the source and the error, and the status page says how many blocks are kept and why. Correct the path or the server; the worker asks again at every check.
+
+### `blocks.json` cannot be used
+
+If the file cannot be read, or a newer version of Recupero wrote it, the worker renames it to `blocks.json.unreadable-<time>` and writes nothing to the target calendar; the log and `status.json` say so. Repair the file and rename it back to `blocks.json`. If you delete it instead, the worker starts a new one and takes back only the blocks that have not ended. The time spent on ended blocks no longer counts, so their to-dos may be planned for that time again, and Recupero no longer changes or deletes those past events.
+
+### The same travel block is in the calendar several times
+
+Early development builds (`edge` and `sha-` images) could write the travel block of an appointment again on every planning run after it had ended. No release is affected. Recupero does not remove these duplicates; delete all but one in your calendar app.
