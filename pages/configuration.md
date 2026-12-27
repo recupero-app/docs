@@ -367,12 +367,12 @@ The task is then placed into the earliest free time of its context:
 - Blocks start on full five minutes.
 - With `split.enabled` (or `split` of its category rule), a task may be spread over several gaps, no part shorter than `split.min_part_minutes`. Without, it gets one block in a gap long enough for all of it, or none.
 - A single to-do can be [always split](#always-split) into blocks as long as its shortest part.
-- With a [rhythm](#rhythms), the task is cut into units of `work_minutes` with the rhythm's breaks in between, whatever `split` says. A category rule's `rhythm` wins over the context's. Versions of the configuration UI after 0.1.0 offer templates for common rhythms.
+- With a [rhythm](#rhythms), the task is cut into units of `work_minutes` with the rhythm's breaks in between, whatever `split` says. A category rule's `rhythm` wins over the context's. The configuration UI offers templates for common rhythms.
 
 ### When a task is planned
 
 - **Horizon**: Recupero plans from now to the end of `horizon_days`, today included.
-- **Start**: a to-do's `DTSTART` is the earliest time it may be planned (an all-day start: the beginning of that day). A to-do that cannot be planned completely within the horizon is reported as deferred, not as a conflict, as long as it has no due date within the horizon. One whose start lies after the horizon is such a case. Versions of the configuration UI after 0.1.0 list deferred to-dos on the status page, with the minutes already planned for those planned in part.
+- **Start**: a to-do's `DTSTART` is the earliest time it may be planned (an all-day start: the beginning of that day). A to-do that cannot be planned completely within the horizon is reported as deferred, not as a conflict, as long as it has no due date within the horizon. One whose start lies after the horizon is such a case. The status page of the configuration UI lists deferred to-dos, with the minutes already planned for those planned in part.
 - **Order**: overdue to-dos first, then by priority, then by due date. A higher priority goes first only if no due date breaks because of it. The order holds on every planning run: a to-do planned again (after you delete a block, or **Reschedule** or **Reset progress** in the [task area](?page=ui#rescheduling)) or a new one takes the time of blocks of to-dos with a lower priority, which then move later. So a to-do without a due date does not keep sliding behind less important work, and one with a due date is not done as late as possible when earlier time was planned for less important work.
 - **Freeze**: within `freeze_minutes` from now, no new block starts. Blocks that start in that time stay where they are, unless a busy event now covers them.
 - **Stability**: a block in the calendar stays where it is as long as it still fits and no overdue to-do or one with a higher priority needs its time. Between to-dos of the same priority, blocks stay where they are. A block is not pulled forward when earlier time becomes free or is planned for a lower priority: a to-do keeps the blocks it has. Running blocks, blocks within `freeze_minutes` and blocks you moved or edited by hand never give way to a higher priority; travel blocks follow their event or to-do. Only if keeping the blocks would make a due date fail that planning anew would meet does the whole plan move. A block you move or edit by hand stays where you put it for good. A block you delete keeps its task out of that time: the task is planned elsewhere at once, while other tasks may use the time.
@@ -550,7 +550,7 @@ volumes:
 
 A configuration UI edits one `instance.json`; for two workers, run one UI for each.
 
-> **Note:** Recupero ignores every event that carries its block marker (`X-RECUPERO-RELATED-TO`), in every calendar. So the events you put into the other target calendar yourself block time, but the blocks the other worker writes there do not: the two workers may plan blocks at the same time. Give their contexts working hours that do not overlap if that matters to you.
+> **Note:** A worker leaves out only the blocks in its own target calendar. What is in the other worker's target, its blocks included, counts as busy like any event. So each worker plans around the blocks the other has written. They plan independently, though: when both plan at the same moment, two blocks can overlap until one of them plans again.
 
 ### Example: one-hour blocks, never split
 
@@ -692,6 +692,8 @@ Recupero writes one event per block, titled like the to-do (for a checklist item
 A block takes the colour of its to-do (`COLOR`), else the colour of the to-do's task list, else none. A travel block to or from an errand takes the errand's colour. Blocks are written with `COLOR` (RFC 7986), which only allows CSS colour names, so a list colour such as `#3A87AD` becomes the nearest named colour (`steelblue`). When you change the colour of a to-do or a list, Recupero rewrites its blocks.
 
 Not every app shows the colour of a single event: Nextcloud Calendar and DAVx⁵ (Android) do, Thunderbird and Apple Calendar largely don't. Thunderbird colours events by category instead: give the category `Recupero` a colour there to tell the blocks from other events.
+
+When Recupero moves or changes a block, it writes the whole event anew. What it does not write itself, such as a reminder you added, is lost then, and a free/busy setting you changed is set back to busy. Neither of the two counts as editing the block.
 
 Recupero only ever changes or deletes its own blocks, and only if they did not change on the server meanwhile. A block changed there is read again, never overwritten. `blocks.json` in the data directory remembers every block.
 
