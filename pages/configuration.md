@@ -35,6 +35,7 @@ Recupero is configured with a single JSON file, `instance.json`, in the configur
     "min_block_minutes": 15,
     "buffer_minutes": 10,
     "freeze_minutes": 30,
+    "rebook_unfinished": true,
     "split": { "enabled": true, "min_part_minutes": 30 },
     "contexts": [
       {
@@ -203,6 +204,7 @@ A changed `instance.json` is read at once, see [Changing the configuration](#cha
 | `min_block_minutes` | `15` | Free gaps shorter than this are not used; from 5 to 480. It also limits checklist items and rhythm units, see below |
 | `buffer_minutes` | `10` | Free time kept around busy times and planned blocks; from 0 to 240 |
 | `freeze_minutes` | `30` | Minutes ahead in which no new block starts and existing blocks stay where they are, unless a new busy time covers them; from 0 to 240 |
+| `rebook_unfinished` | `true` | Book a to-do again that is still open when the day of its last block is over, see below |
 | `split.enabled` | `true` | Whether a task may be split into several blocks |
 | `split.min_part_minutes` | `30` | No part of a split task is shorter than this; from 5 to 1440 |
 | `contexts` | none | Areas of life with their own planning hours, see [Contexts](#contexts) |
@@ -211,6 +213,8 @@ A changed `instance.json` is read at once, see [Changing the configuration](#cha
 | `travel` | off | Travel time to and from places, see [Travel time](#travel-time) |
 
 A to-do's duration is its own estimate (`X-RECUPERO-ESTIMATE`, else the one from its task app), else the `duration_minutes` of a matching category rule, else `default_duration_minutes`. What is already done is taken off: its `PERCENT-COMPLETE` or the time of its past blocks, whichever is more. An all-day due date means the end of that day.
+
+A to-do, subtask or checklist item that is still open at the end of the day of its last block gets the time of that day again, in the next free slot. This repeats every day until it is done. The past block stays as a record. A to-do that still has blocks ahead is left alone until the last one has passed, what its `PERCENT-COMPLETE` says is done is not booked again, and a to-do fixed to a day (`X-RECUPERO-DAY`) is not moved to another one. With `rebook_unfinished` off, a past block counts as work done, even if you did not get to it.
 
 Blocks already in the calendar stay where they are as long as they still fit; a change moves only the blocks it affects. If keeping blocks would make a due date fail that planning anew would meet, the due date wins.
 
