@@ -6,15 +6,15 @@ The UI writes the configuration; the worker reads it. The UI never reads the sec
 
 ## Configuration and tasks
 
-`recupero-web` has two areas behind one login: the configuration pages on this page, and the [task area](#tasks) under `/pwa/` for fine-tuning single to-dos. After the login a visit starts in the task area, or on the configuration pages as long as no CalDAV account is saved. *Tasks* in the sidebar and *Settings* in the task area switch between the two.
+`recupero-web` has two areas behind one login: the configuration pages on this page, and the [task area](#tasks) under `/pwa/` for fine-tuning single to-dos. After the login a visit starts in the task area, or on the configuration pages as long as no CalDAV account is saved. *To-dos* in the sidebar and *Settings* in the task area switch between the two.
 
 ## Pages
 
 | Page | What it does |
 | :--- | :--- |
-| Status | The worker's state: the active configuration, missing secret files, the last read of the task lists and calendars, and the current plan with its conflicts. Versions after 0.1.0 also list the deferred tasks, partly planned or not planned at all |
+| Status | The worker's state: the active configuration, missing secret files, the last read of the task lists and calendars, and the current plan with its conflicts. It also lists the deferred to-dos, partly planned or not planned at all |
 | Accounts | CalDAV accounts, with a [connection test](#connection-test) |
-| Task lists & calendars | Task sources and calendars with their roles. The path of each is picked from the calendars the account's connection test found (**Find the calendars of account …**); typing it still works, and a pasted URL on the account's server is turned into its path |
+| Task lists & calendars | Task sources and calendars with their roles. The path of each is picked from the calendars the account's connection test found (**Find the calendars and task lists of account …**); typing it still works, and a pasted URL on the account's server is turned into its path |
 | Contexts & working hours | Contexts, their hours per weekday and budgets |
 | Planning | Planning settings and rhythms |
 | Travel time | Travel time and places |
@@ -73,7 +73,7 @@ The browser checks input as you type. Before it writes, the UI checks the whole 
 
 If `instance.json` was changed since the UI loaded it, for example by hand, the UI does not save. It shows the difference, and saves only when you choose **Overwrite anyway**.
 
-Before every save, the UI keeps the file as it was as `instance.json.<UTC time>.backup` next to it, for example `instance.json.20261210T101500Z.backup`. The **History** page lists the backups, compares them with the current file, restores one (which is saved like any other change, with a backup of the current file) and deletes them. There is no limit to their number; delete the ones you no longer need.
+Before every save, the UI keeps the file as it was as `instance.json.<UTC time>.backup` next to it, for example `instance.json.20261210T101500Z.backup`. The **History** page lists the backups, compares them with the current file, restores one (which is saved like any other change, with a backup of the current file) and deletes them. By default all backups are kept. `RECUPERO_WEB_BACKUPS` limits them: a number such as `30` keeps the newest 30, a number of days such as `30d` those of the last 30 days; `0` keeps all. The UI removes the others when you save.
 
 ## Secrets
 
@@ -107,7 +107,7 @@ What this does not cover: whoever can save the configuration can point an accoun
 The UI asks for a token and a TOTP code from an authenticator app (RFC 6238: SHA-1, 30 seconds, six digits). Then it sets a session cookie (`HttpOnly`, `SameSite=Strict`) that is valid for 12 hours. The cookie is `Secure` when the request came over HTTPS through a trusted proxy, see [Behind a reverse proxy](?page=installation#behind-a-reverse-proxy) and `RECUPERO_WEB_SECURE_COOKIE` below.
 
 - **Generated:** without files, the UI makes a token and a TOTP secret at its first start, prints them once to its log (`docker compose logs web`) and keeps them in its state directory as `/state/login.json`, the token only as a hash. To start over, delete that file (or the `web-state` volume) and restart the UI.
-- **As files:** `RECUPERO_WEB_TOKEN_FILE` holds the token, `RECUPERO_WEB_TOTP_FILE` the TOTP secret in base32. Either one that is not given is generated.
+- **As files:** `RECUPERO_WEB_TOKEN_FILE` holds the token, `RECUPERO_WEB_TOTP_FILE` the TOTP secret in base32. Either one that is not given is generated. The token needs at least 16 characters, the secret at least 16 bytes (26 base32 characters); with shorter ones the UI does not start.
 - **Each code works once**, also across restarts: the last one used is kept in `/state/totp-step`. If it cannot be saved there, the login is refused.
 - **Failed logins** count per client (an IPv4 address or an IPv6 /64 network), replayed codes too. After five, that client waits a minute, twice as long after each further failure, up to an hour. A successful login resets the count. All clients together may fail 100 times, then once per 36 seconds. So one client guessing cannot lock you out. Behind a reverse proxy, set [`RECUPERO_WEB_TRUSTED_PROXIES`](?page=installation#behind-a-reverse-proxy), or all clients share one count.
 
@@ -149,7 +149,8 @@ Options of `recupero-web serve`; each can also be set with an environment variab
 | `--auth` | `RECUPERO_WEB_AUTH` | `totp` | `totp` (token and TOTP code) or `none` |
 | `--token-file` | `RECUPERO_WEB_TOKEN_FILE` | none (generated) | File with the login token |
 | `--totp-file` | `RECUPERO_WEB_TOTP_FILE` | none (generated) | File with the TOTP secret in base32 |
-| `--secure-cookie` | `RECUPERO_WEB_SECURE_COOKIE` | `auto` | When to mark the session cookie `Secure`: `auto` on requests that a trusted proxy marks with `X-Forwarded-Proto: https`; `true` always (`--secure-cookie` alone means this); `false` never. `yes`/`no`, `on`/`off` and `1`/`0` work as well; an empty value counts as unset |
+| `--secure-cookie` | `RECUPERO_WEB_SECURE_COOKIE` | `auto` | When to mark the session cookie `Secure`: `auto` on requests that a trusted proxy marks with `X-Forwarded-Proto: https`; `true` always (`--secure-cookie` alone means this); `false` never. `yes`/`no`, `on`/`off` and `1`/`0` work as well; an empty value counts as unset; any other value stops the start |
+| `--backups` | `RECUPERO_WEB_BACKUPS` | `0` | Which [backups](#saving-and-backups) to keep: `0` all, `30` the newest 30, `30d` those of the last 30 days |
 | `--allowed-hosts` | `RECUPERO_WEB_ALLOWED_HOSTS` | `localhost`, `127.0.0.1`, `[::1]` with the port of `--addr` | Hosts to answer to, comma-separated |
 | `--trusted-proxy` | `RECUPERO_WEB_TRUSTED_PROXIES` | none | Reverse proxies (addresses or networks, comma-separated) whose `X-Forwarded-For` names the client and whose `X-Forwarded-Proto` counts for `--secure-cookie=auto` |
 
